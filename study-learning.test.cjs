@@ -35,11 +35,11 @@ test('failed import rolls back writes rather than leaving a partial restore',()=
 test('invalid answers never become review records',()=>{const store=Learning.create(memory(),lessons,[task]);assert.throws(()=>store.answer(task,9));assert.equal(store.record(task),null);});
 test('every module has mixed checks, all skills have decision guidance, task ids are unique',()=>{
  const context={window:{}};vm.createContext(context);
- for(const file of ['study-data.js','study-quizzes.js','study-enrichment.js','study-tools-data.js','study-module-checks.js'])vm.runInContext(fs.readFileSync(file,'utf8'),context);
+ for(const file of ['study-data.js','study-quizzes.js','study-enrichment.js','study-tools-data.js','study-module-checks.js',"study-cases-sa.js","study-cases-systems.js","study-cases-ai.js","study-applied.js"])vm.runInContext(fs.readFileSync(file,'utf8'),context);
  const {SystemLabData:data,SystemLabStudyTools:tools,SystemLabModuleChecks:checks,SystemLabQuizzes:quizzes,SystemLabExtras:extras}=context.window;
  const ids=[];let total=0;
  for(const module of data.modules){assert.equal(checks[module.id].length,3);for(const q of checks[module.id]){assert(module.lessons.some(lesson=>lesson.id===q.skill));assert(q.options[q.correct]);assert(q.options.every(pair=>pair[0]&&pair[1]));ids.push(Learning.taskId('module-'+module.id,q.prompt));total++;}for(const lesson of module.lessons){assert.equal(tools.decisions[lesson.id].length,2);for(const [prompt,,options]of [...quizzes[lesson.id],...(extras.scenarios[lesson.id]?[extras.scenarios[lesson.id]]:[])]){ids.push(Learning.taskId(lesson.id,prompt));assert(options.length>=3);total++;}}}
- assert.equal(total,217);assert.equal(new Set(ids).size,total);
+ assert.equal(total,344);assert.equal(new Set(ids).size,total);
 });
 test('simulations clamp navigation and distinguish failure from success',()=>{
  for(const kind of ['request','queue','kafka','outbox','agents','mcp','rag']){const start=simulations.describe(kind,-1),end=simulations.describe(kind,100);assert.equal(start.step,0);assert.equal(end.step,end.total-1);assert.notEqual(simulations.describe(kind,0,true).text,start.text);}

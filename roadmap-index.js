@@ -79,9 +79,9 @@ window.SystemLabRoadmap = [
   },
   {
     "id": "3-2",
-    "title": "UML Sequence, State Machine и BPMN",
+    "title": "BPMN, Use Case Diagram и Sequence Diagram",
     "block": "b3",
-    "questions": 2
+    "questions": 3
   },
   {
     "id": "4-1",

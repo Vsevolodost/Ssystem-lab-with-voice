@@ -3,7 +3,7 @@ const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const context = {window:{}};
 vm.createContext(context);
-for(const file of ['study-data.js','study-enrichment.js','study-explanations.js','study-quizzes.js','roadmap-index.js']) vm.runInContext(fs.readFileSync(file,'utf8'),context);
+for(const file of ['study-data.js','study-enrichment.js','study-explanations.js','study-quizzes.js','roadmap-index.js','study-module-checks.js',"study-cases-sa.js","study-cases-systems.js","study-cases-ai.js","study-applied.js"]) vm.runInContext(fs.readFileSync(file,'utf8'),context);
 const {SystemLabData:data,SystemLabExtras:extras,SystemLabRoadmap:roadmap}=context.window;
 const lessons=data.modules.flatMap(module=>module.lessons);
 let quizCount=0;
