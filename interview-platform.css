@@ -1,0 +1,63 @@
+.workspace:has(.interview-platform){grid-template-columns:minmax(0,1fr);max-width:1070px;padding-top:clamp(12px,2.4vw,25px)}
+.workspace:has(.interview-platform)>aside{display:none}
+.interview-platform,.platform-panel{min-width:0}
+.platform-panel[hidden]{display:none}
+.platform-nav{
+  display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 18px;
+  padding:5px;border:1px solid var(--line);border-radius:11px;background:var(--surface)
+}
+.platform-nav>a,.knowledge-topic{
+  display:inline-flex;align-items:center;justify-content:center;min-height:44px;
+  border:1px solid transparent;border-radius:7px;padding:.42rem .65rem;
+  color:var(--ink);font:inherit;font-size:.88rem;font-weight:650;line-height:1.28;text-decoration:none;
+}
+.platform-nav>a[aria-current=page],.knowledge-topic[aria-pressed=true]{
+  background:var(--soft);border-color:var(--accent);color:var(--accent)
+}
+.platform-nav .platform-progress{margin-inline-start:auto;color:var(--accent)}
+.platform-nav a:focus-visible,.knowledge-topic:focus-visible,.interview-practice textarea:focus-visible{
+  outline:2px solid var(--accent);outline-offset:2px
+}
+.interview-platform .interview-guide-progress{display:none}
+.interview-platform .interview-guide-hero .overline{display:none}
+.interview-knowledge h1,.interview-practice h1{
+  font-size:clamp(1.95rem,5vw,3rem);line-height:1.1;letter-spacing:-.04em;margin:0 0 .45rem
+}
+.interview-knowledge>p,.interview-practice-header p{margin:0 0 14px;color:var(--muted)}
+.knowledge-topics{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 13px}
+.knowledge-topic{background:var(--surface);border-color:var(--line)}
+.knowledge-reference,.interview-practice-card,.interview-practice-summary{
+  min-width:0;background:var(--surface);border:1px solid var(--line);
+  padding:clamp(15px,3vw,26px);border-radius:12px;
+}
+.knowledge-reference h2,.interview-practice-card h2,.interview-practice-summary h2{margin:0 0 .6rem;font-size:clamp(1.3rem,3vw,1.65rem);line-height:1.27}
+.knowledge-reference h3,.interview-practice-answer h3{margin:0 0 .3rem;font-size:1rem}
+.knowledge-reference p,.interview-practice-card p{max-width:76ch;overflow-wrap:anywhere}
+.knowledge-ladder li,.knowledge-related li{padding:.12rem 0}
+.knowledge-example,.knowledge-mistake,.interview-practice-answer{
+  margin:12px 0 0;padding:.65rem .82rem;border-inline-start:3px solid var(--accent);
+  background:var(--example-bg);border-radius:7px;
+}
+.knowledge-example p,.knowledge-mistake p{margin:0}
+.knowledge-mistake{border-color:var(--muted)}
+.knowledge-related{margin-top:14px}
+.interview-practice-controls,.interview-practice-actions{display:flex;flex-wrap:wrap;align-items:end;gap:8px;margin:.7rem 0}
+.interview-practice-controls label{display:grid;gap:3px;flex:0 1 270px;min-width:0;font-size:.87rem;font-weight:690}
+.interview-practice-controls select{max-width:100%;width:100%;margin:0}
+.interview-practice-status{margin:0 0 .55rem;color:var(--muted);font-size:.875rem}
+.interview-practice-card .overline{margin:0 0 .4rem;color:var(--accent)}
+.interview-practice-draft{margin:1rem 0 .7rem}
+.interview-practice-draft label{display:block;font-weight:650;font-size:.9rem}
+.interview-practice-draft textarea{width:100%;max-width:740px;min-height:80px;margin:.2rem 0 0;resize:vertical}
+.interview-practice-draft p{margin:.15rem 0;font-size:.8rem}
+.interview-practice-answer summary{font-weight:680;min-height:40px;padding:.37rem 0}
+.interview-practice-weak-list li{margin:.25rem 0}
+@media(max-width:540px){
+  .platform-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin-bottom:14px}
+  .platform-nav .platform-progress{margin-inline-start:0}
+  .interview-practice-controls label{flex:1 1 100%}
+}
+.interview-practice-controls label:has(#interview-practice-size){flex-basis:145px}
+@media(max-width:540px){
+  .interview-practice-controls label:has(#interview-practice-size){flex-basis:125px}
+}

@@ -144,6 +144,7 @@
   else if(byId.has(params.get('skill')))lessonPage(byId.get(params.get('skill')));
   else if(params.has('skill')||params.has('check'))layout('<h1>Эта тема не найдена</h1><a class="button" href="index.html">Все навыки</a>');
   else if(params.has('module')||params.get('view')==='progress'||location.hash==='#paths')catalog();
+  else if(window.SystemLabInterviewPlatform)window.SystemLabInterviewPlatform({layout,modules,lessons,escape,url});
   else if(window.SystemLabInterviewGuide)window.SystemLabInterviewGuide({layout,modules,lessons,escape,url});
   else catalog();
 })();
