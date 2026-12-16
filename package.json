@@ -1,0 +1,11 @@
+{
+  "name": "system-lab",
+  "private": true,
+  "scripts": {
+    "check": "node scripts/check.mjs",
+    "check:browser": "node scripts/check.mjs --browser"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  }
+}
