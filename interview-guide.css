@@ -1,0 +1,69 @@
+/* The interview guide is a reading surface; course navigation stays on course screens. */
+.workspace:has(.interview-guide){grid-template-columns:minmax(0,1fr);max-width:1070px;padding-top:clamp(16px,3vw,34px)}
+.workspace:has(.interview-guide)>aside{display:none}
+.interview-guide{width:100%;margin-inline:auto;color:var(--ink);min-width:0}
+.interview-guide-hero{position:relative;padding:0 0 16px}
+.interview-guide-hero .overline{margin:0 0 .4rem;color:var(--accent)}
+.interview-guide-hero h1{margin:0 0 .45rem;font-size:clamp(1.95rem,5vw,3rem);letter-spacing:-.04em;line-height:1.07}
+.interview-guide-hero p{margin:0;max-width:66ch;color:var(--muted)}
+.interview-guide-controls{margin:0 0 19px}
+.interview-guide-search{display:grid;gap:4px;max-width:740px;font-size:.88rem;font-weight:650}
+.interview-guide-search input,.interview-guide input[type=search]{
+  width:100%;min-height:46px;font-size:1rem;background:var(--surface)
+}
+.interview-guide-filters{display:flex;flex-wrap:wrap;gap:6px;margin:.7rem 0 0}
+.interview-guide-filter,.interview-guide-progress{
+  display:inline-flex;align-items:center;gap:.45rem;min-height:44px;
+  padding:.42rem .75rem;border-radius:8px;
+  border:1px solid var(--line);background:var(--surface);
+  color:var(--ink);font:inherit;font-size:.88rem;line-height:1.25;text-decoration:none
+}
+.interview-guide-filter[aria-pressed=true]{background:var(--soft);border-color:var(--accent);color:var(--accent);font-weight:690}
+.interview-guide-group{margin:0 0 20px}
+.interview-guide-group>h2{font-size:1.24rem;line-height:1.25;margin:0 0 10px}
+.interview-guide-list{display:grid;list-style:none;padding:0;margin:0;gap:7px}
+.interview-guide-item{border:1px solid var(--line);border-radius:11px;background:var(--surface);min-width:0;scroll-margin-top:85px}
+.interview-guide-item summary{min-height:49px;align-content:center;padding:.65rem .95rem;font-weight:680;line-height:1.4;overflow-wrap:anywhere}
+.interview-guide-item summary::marker{color:var(--accent)}
+.interview-guide-item[open] summary{color:var(--accent)}
+.interview-guide-answer{padding:0 .95rem .95rem;line-height:1.58}
+.interview-guide-answer p{max-width:78ch;margin:.4rem 0 0;overflow-wrap:anywhere}
+.interview-guide-answer p:first-child{margin-top:0}
+.interview-guide-meta{font-size:.875rem;color:var(--muted);max-width:78ch}
+.interview-guide-bank{margin:16px 0}
+.interview-guide-bank>summary{min-height:44px;align-content:center;color:var(--accent);font-weight:650}
+.interview-guide-progress{margin-top:.7rem;color:var(--accent);font-weight:680}
+.interview-guide :is(button,input,a,summary):focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.interview-guide [hidden]{display:none!important}
+@media(max-width:540px){
+  .interview-guide-hero{padding-bottom:12px}
+  .interview-guide-item summary{padding:.67rem .75rem}
+  .interview-guide-answer{padding:0 .75rem .8rem}
+  .interview-guide-controls{margin-bottom:13px}
+  .interview-guide-filters{gap:5px}
+}
+.interview-guide-hero{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.interview-guide-progress{margin-top:0;white-space:nowrap;flex-shrink:0}
+.interview-guide-controls{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);align-items:end;gap:10px}
+.interview-guide-filters{display:grid;gap:4px;margin:0;font-size:.88rem;font-weight:650}
+.interview-guide-filter{width:100%;min-height:46px;color:var(--ink);font-weight:500;max-width:100%}
+.interview-guide-item summary h3{display:inline;margin:0;font:inherit}
+.interview-guide-followup,.interview-guide-note{
+  padding:.55rem .7rem;border-inline-start:2px solid var(--accent);
+  margin:.65rem 0 0;background:var(--example-bg);font-size:.92rem
+}
+.interview-guide-meta{display:flex;gap:.8rem;flex-wrap:wrap;margin:.6rem 0 0}
+.interview-guide-status:empty{display:none}
+.interview-guide-status{color:var(--muted);font-size:.87rem;margin:-.35rem 0 .65rem}
+@media(max-width:540px){
+  .interview-guide-hero{display:block}
+  .interview-guide-progress{display:inline-flex;margin-top:.6rem}
+  .interview-guide-controls{grid-template-columns:1fr;gap:5px}
+}
+@media(max-width:540px){
+  .interview-guide-hero .overline{min-height:27px;margin-bottom:0}
+  .interview-guide-hero .interview-guide-progress{
+    position:absolute;right:0;top:-4px;min-height:34px;
+    margin:0;padding:.28rem .6rem
+  }
+}
