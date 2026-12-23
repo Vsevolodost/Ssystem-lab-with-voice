@@ -3,70 +3,44 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>System Lab — подготовка к собеседованиям</title>
+  <meta name="color-scheme" content="dark">
+  <title>System Lab — темы и ответы для собеседования</title>
+  <meta name="description" content="Короткие разборы тем для собеседования системного аналитика: требования, архитектура, API, надёжность и AI/RAG.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <header class="site-header">
-  <a class="brand" href="#home" aria-label="System Lab — на главную"><span class="brand-mark">S</span><span>system<span class="brand-light">lab</span></span></a>
-  <nav class="top-nav" aria-label="Главная навигация"><a href="#learn">Обучение</a><a href="#diagrams">Схемы</a><a href="#platform">Практика</a><a href="#progress">Прогресс</a></nav>
-  <a class="header-cta" href="#mock">Начать интервью <span aria-hidden="true">↗</span></a>
-</header>
-<main id="home" class="site-main">
-<section class="hero" aria-labelledby="hero-title">
- <div class="hero-copy">
-  <p class="eyebrow"><span class="live-dot"></span> Лаборатория технических собеседований</p>
-  <h1 id="hero-title">Готовься уверенно.<br><span class="gradient-text">Отвечай системно.</span></h1>
-  <p class="lead">Понятные разборы, визуальные схемы и тренировочные интервью — чтобы превратить знания в ясные инженерные решения.</p>
-  <div class="hero-actions"><a class="button-primary" href="#learn">Открыть программу <span aria-hidden="true">→</span></a><a class="button-quiet" href="#platform"><span class="play-icon" aria-hidden="true">▶</span> Посмотреть платформу</a></div>
-  <div class="hero-proof"><div class="avatar-stack" aria-hidden="true"><i>SA</i><i>AI</i><i>DX</i></div><p><strong>Твой опыт — твоя сила</strong><br><span>Тренируйся на задачах из реальных проектов</span></p></div>
- </div>
- <div class="hero-visual" role="img" aria-label="Три шага подготовки: изучи, визуализируй, попрактикуйся">
-  <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="glow-orb"></div>
-  <div class="flow-line flow-a"></div><div class="flow-line flow-b"></div><div class="flow-line flow-c"></div>
-  <article class="float-card card-lead"><span class="mini-icon cyan-icon" aria-hidden="true">⌕</span><span class="float-label">01 / ИЗУЧИ</span><strong>Разберись в идее</strong><small>Коротко · с примерами</small></article>
-  <article class="float-card card-agent"><span class="mini-icon violet-icon" aria-hidden="true">✳</span><span class="float-label">02 / ВИЗУАЛИЗИРУЙ</span><strong>Увидь систему</strong><small>Схемы и потоки данных</small></article>
-  <article class="float-card card-action"><span class="mini-icon teal-icon" aria-hidden="true">↗</span><span class="float-label">03 / ПОПРАКТИКУЙСЯ</span><strong>Защити решение</strong><small>Mock · рубрика · прогресс</small></article>
-  <div class="orbit-caption"><span class="caption-star" aria-hidden="true">✦</span><span>ТВОЙ ПУТЬ<br><b>К СИЛЬНОМУ ОТВЕТУ</b></span></div>
-  <div class="hero-index">SYSTEM LAB <span>•</span> INTERVIEW PRACTICE</div>
- </div>
-</section>
-<section class="trust-strip" aria-label="Темы платформы">
- <span>ТЕМЫ ДЛЯ ТВОЕГО СЛЕДУЮЩЕГО ШАГА</span>
- <div><b>СИСТЕМНЫЙ АНАЛИЗ</b><i aria-hidden="true">✦</i><b>АРХИТЕКТУРА</b><i aria-hidden="true">✦</i><b>AI ENGINEERING</b><i aria-hidden="true">✦</i><b>ТВОИ ПРОЕКТЫ</b></div>
-</section>
-<section class="features section-block" aria-labelledby="features-title">
- <div class="section-heading"><div><p class="eyebrow">Не зубрёжка. Понимание.</p><h2 id="features-title">Знания, которые<br><span class="gradient-text">можно объяснить</span></h2></div><p>Учись в своём темпе: от короткого объяснения до уверенной защиты решения на интервью.</p></div>
- <div class="feature-grid">
-  <a class="feature-card" href="#learn"><span class="feature-symbol symbol-purple" aria-hidden="true">Aa</span><span class="feature-count">01</span><h3>Сложное — понятно</h3><p>Короткие объяснения терминов, примеры из разработки и типичные ловушки интервью.</p><span class="feature-link">Изучать темы <b aria-hidden="true">↗</b></span></a>
-  <a class="feature-card" href="#diagrams"><span class="feature-symbol symbol-blue" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="6" height="6" rx="1"/><rect x="15" y="14" width="6" height="6" rx="1"/><path d="M9 7h3a3 3 0 0 1 3 3v4"/></svg></span><span class="feature-count">02</span><h3>Системы — наглядно</h3><p>Потоки запросов, границы ответственности и AI-пайплайны в простых схемах.</p><span class="feature-link">Смотреть схемы <b aria-hidden="true">↗</b></span></a>
-  <a class="feature-card" href="#mock"><span class="feature-symbol symbol-teal" aria-hidden="true">◉</span><span class="feature-count">03</span><h3>Практика без стресса</h3><p>Mock-вопросы, таймер, голосовой режим и самооценка по понятным критериям.</p><span class="feature-link">Начать mock <b aria-hidden="true">↗</b></span></a>
- </div>
-</section>
-<section class="case-section section-block" id="platform">
- <div class="case-copy"><p class="eyebrow">Практикуйся на знакомом</p><h2>Твои проекты.<br><span class="gradient-text">Твои лучшие ответы.</span></h2><p>Разбирай архитектурные решения, AI-функции и надёжность на контексте продуктов, которые уже понимаешь. Так теория превращается в опыт, который легко рассказать интервьюеру.</p><a class="button-outline" href="#mock">Попробовать mock-интервью <span aria-hidden="true">→</span></a></div>
- <div class="dashboard-mock" aria-label="Пример панели подготовки">
-  <div class="mock-top"><div class="mock-brand"><span class="brand-mark small-mark">S</span><span>ТВОЯ ПОДГОТОВКА</span></div><span class="mock-status"><i></i> В ПРОЦЕССЕ</span></div>
-  <div class="mock-content"><div class="mock-greeting"><span>ПОНЕДЕЛЬНИК · 20 МИНУТ</span><strong>Сегодня разберём<br>идемпотентность</strong></div>
-   <div class="mock-progress"><div class="progress-ring"><span>68<small>%</small></span></div><div><small>ТВОЙ ПРОГРЕСС</small><b>Уверенный старт</b><span>7 тем из 10 изучено</span></div></div>
-   <div class="mock-next"><span class="next-icon" aria-hidden="true">↗</span><div><small>СЛЕДУЮЩИЙ ШАГ</small><b>Защити решение на mock</b></div><span class="next-arrow" aria-hidden="true">→</span></div>
+  <div class="site-header-inner">
+    <a class="brand" href="#requirements" aria-label="System Lab — к темам"><span class="brand-mark" aria-hidden="true">S</span><span>system<span class="brand-light">lab</span></span></a>
+    <span class="header-note">Системный анализ · AI-архитектура</span>
+    <a class="header-link" href="../index.html">Полная программа <span aria-hidden="true">↗</span></a>
   </div>
-  <div class="mock-bottom"><span>ТВОЙ ТЕМП · ТВОЙ МАРШРУТ</span><span class="mock-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
- </div>
-</section>
-<section class="platform-section section-block" aria-labelledby="platform-title">
- <div class="section-heading"><div><p class="eyebrow">Твоя рабочая зона</p><h2 id="platform-title">Погружайся.<br><span class="gradient-text">Пробуй. Расти.</span></h2></div><p>Всё необходимое для подготовки — в одном спокойном и понятном пространстве.</p></div>
- <nav class="tabs" aria-label="Разделы платформы"><button data-tab="learn" class="active">Учиться</button><button data-tab="diagrams">Схемы</button><button data-tab="mock">Mock-интервью</button><button data-tab="progress">Мой прогресс</button></nav>
- <section id="learn" class="panel active"><div class="section-head"><div><h2>Лёгкий вход в темы</h2><p>Сначала идея простыми словами, затем пример и ловушки интервьюера.</p></div><label class="search">Поиск по библиотеке<input id="search" type="search" placeholder="идемпотентность, RAG, API…"></label></div><div id="cards" class="grid"></div></section>
- <section id="diagrams" class="panel"><h2>Схемы для визуального восприятия</h2><p class="panel-intro">Посмотри на поток целиком — так проще объяснить решение вслух.</p><div class="diagram-grid">
-  <article><h3>Обычный запрос</h3><svg viewBox="0 0 340 150" role="img" aria-label="Клиент вызывает API, API проверяет права и пишет в базу"><defs><marker id="a1" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7" fill="#8b5cf6"/></marker></defs><rect x="10" y="45" width="70" height="42" rx="10"/><text x="45" y="70">Клиент</text><rect x="130" y="45" width="80" height="42" rx="10"/><text x="170" y="70">API</text><rect x="255" y="45" width="75" height="42" rx="10"/><text x="292" y="70">База</text><path d="M80 66 H123 M210 66 H248" stroke="#38bdf8" stroke-width="3" marker-end="url(#a1)"/></svg><p>Где проверяются права? Где граница транзакции? Что увидит пользователь при ошибке?</p></article>
-  <article><h3>Идемпотентная команда</h3><svg viewBox="0 0 340 170" role="img" aria-label="Повторная доставка команды находит сохранённый результат и не выполняет операцию второй раз"><rect x="15" y="20" width="130" height="38" rx="10"/><text x="80" y="43">Команда + ключ</text><rect x="195" y="20" width="130" height="38" rx="10"/><text x="260" y="43">Ключ уже был?</text><rect x="105" y="100" width="130" height="38" rx="10"/><text x="170" y="123">Вернуть результат</text><path d="M145 39 H188 M260 58 V90 H240" stroke="#38bdf8" stroke-width="3" fill="none"/><path d="M170 58 V93" stroke="#8b5cf6" stroke-width="3"/></svg><p>Повтор доставки — не новая команда. Найди ключ и верни тот же сохранённый результат.</p></article>
-  <article><h3>RAG одной схемой</h3><svg viewBox="0 0 340 150" role="img" aria-label="Документы индексируются, запрос ищет фрагменты, модель отвечает только с контекстом"><rect x="10" y="45" width="70" height="42" rx="10"/><text x="45" y="70">Документы</text><rect x="120" y="45" width="80" height="42" rx="10"/><text x="160" y="70">Поиск</text><rect x="240" y="45" width="90" height="42" rx="10"/><text x="285" y="70">Ответ + источники</text><path d="M80 66 H113 M200 66 H233" stroke="#38bdf8" stroke-width="3"/></svg><p>Есть подтверждение в источниках — отвечай. Нет evidence — объясни ограничение.</p></article>
- </div></section>
- <section id="mock" class="panel"><h2>Mock-интервью</h2><p class="panel-intro">Говори ход мысли вслух. Здесь важны не только ответы, но и аргументация.</p><div class="mock-layout"><div class="mock-main"><div class="toolbar"><label>Тема<select id="topic"><option value="all">Все темы</option><option>Требования</option><option>Архитектура</option><option>Данные и API</option><option>AI / RAG</option><option>Надёжность</option></select></label><button id="newQuestion" type="button">Следующий вопрос</button><button id="listen" type="button">Слушать вопрос</button><span id="timer" aria-live="polite">05:00</span></div><article class="question"><p id="qTopic"></p><h3 id="qText"></h3><details><summary>Подсказка после попытки</summary><p id="hint"></p></details></article><label for="answer">Твой ответ</label><textarea id="answer" rows="7" placeholder="Цель → инварианты → решение → альтернатива → риски → проверка"></textarea><div class="toolbar"><button id="voice" type="button">Голосовой ввод</button><button id="clearAnswer" type="button">Очистить</button><span id="voiceStatus"></span></div></div><aside><h3>Рубрика самооценки</h3><p>Оцени ответ честно: от 1 до 5.</p><label>Структура<input class="score" id="s-structure" type="range" min="1" max="5" value="3"><output id="o-structure">3</output></label><label>Глубина<input class="score" id="s-depth" type="range" min="1" max="5" value="3"><output id="o-depth">3</output></label><label>Trade-offs<input class="score" id="s-tradeoff" type="range" min="1" max="5" value="3"><output id="o-tradeoff">3</output></label><label>Проверка<input class="score" id="s-check" type="range" min="1" max="5" value="3"><output id="o-check">3</output></label><button id="saveSession" class="primary" type="button">Сохранить сессию локально</button><p id="saveStatus" role="status"></p></aside></div></section>
- <section id="progress" class="panel"><h2>Мой прогресс</h2><p class="panel-intro">История mock-сессий хранится только в этом браузере.</p><div id="progressList"><p>Пока нет сохранённых сессий. Пройди одно mock-интервью.</p></div><button id="exportProgress" type="button">Экспорт JSON</button></section>
-</section>
+</header>
+
+<main class="workspace">
+  <aside class="topics" aria-label="Темы">
+    <p class="topics-label">Темы</p>
+    <nav id="topicNav" class="topic-list" aria-label="Список тем"></nav>
+  </aside>
+
+  <section class="content" aria-labelledby="topicTitle">
+    <header class="topic-head">
+      <p class="eyebrow" id="topicEyebrow"></p>
+      <h1 id="topicTitle">Требования</h1>
+      <p class="topic-desc" id="topicDesc"></p>
+    </header>
+    <div id="qaList" class="qa-list"></div>
+  </section>
 </main>
-<footer class="site-footer"><a class="brand" href="#home"><span class="brand-mark">S</span><span>system<span class="brand-light">lab</span></span></a><p>Технологичные знания. Ясные ответы. Твой следующий шаг.</p><span>Локальные данные · Без внешних AI API</span></footer>
+
+<footer class="site-footer">
+  <div class="site-footer-inner">
+    <span>System Lab · авторские учебные материалы</span>
+    <span>Готовься спокойно: вопрос → короткий ответ → пример → ловушки</span>
+  </div>
+</footer>
 <script src="app.js"></script>
-</body></html>
+</body>
+</html>

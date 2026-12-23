@@ -1,47 +1,116 @@
-const CARDS=[
-{topic:"Требования",title:"Зачем нужна спецификация",easy:"Простыми словами: договорённость, что именно строим и как поймём, что получилось.",example:"«Отмена брони без штрафа за 24 часа» превращается в правило, сценарии, ошибки и тест.",traps:["Нет владельца и критерия приёмки","Не описаны исключительные потоки"],tags:"требования use case критерии"},
-{topic:"Архитектура",title:"Trade-off вместо «лучшей» архитектуры",easy:"Решение выбирают под нагрузку, команду, стоимость и сроки, а не по моде.",example:"Модульный монолит проще микросервисов для одного продукта и маленькой команды.",traps:["Распределённая транзакция без нужды","Кэш без политики инвалидации"],tags:"архитектура adr масштабирование монолит микросервисы"},
-{topic:"Данные и API",title:"Идемпотентность API",easy:"Повтор того же запроса не должен создавать второй результат.",example:"Telegram может прислать update дважды; ключ доставки уникален, результат команды сохраняется в той же транзакции.",traps:["Ключ есть, но не связан с результатом","Повтор выбирает другую строку"],tags:"api идемпотентность транзакции retry"},
-{topic:"Надёжность",title:"Потеря ответа после записи",easy:"Самая неприятная ситуация: операция уже произошла, но клиент думает, что нет.",example:"Сначала commit и сохранённый результат, потом ответ. При потере ответа возвращаем тот же результат.",traps:["Держать транзакцию во время сети","Генерировать новый requestId на каждый retry"],tags:"надёжность идемпотентность retry sqlite транзакции"},
-{topic:"AI / RAG",title:"RAG: ответ только по источникам",easy:"Сначала поиск похожих фрагментов, потом модель отвечает с этим контекстом.",example:"Если в документах ответа нет, система отказывается, а не придумывает.",traps:["Нет оценки recall","Модель меняет данные без подтверждения"],tags:"rag ai поиск llm evals"},
-{topic:"AI / RAG",title:"Evals для AI-фич",easy:"Проверяем качество на примерах с эталоном, а не «на глаз» после красивого ответа.",example:"Для классификации отмен сравниваем предсказанный набор записей с эталоном.",traps:["Нет негативных примеров","Модель принимает финансовое решение"],tags:"ai evals rag agents guardrails"}];
+const TOPICS=[
+  {id:'requirements',title:'Требования',desc:'Как превратить ожидания заказчика в проверяемые договорённости.'},
+  {id:'architecture',title:'Архитектура',desc:'Почему выбор решения — всегда компромисс, а не поиск «лучшей» технологии.'},
+  {id:'data-api',title:'Данные и API',desc:'Идемпотентность, транзакции и корректная работа с повторами.'},
+  {id:'reliability',title:'Надёжность',desc:'Что происходит, когда операция уже выполнена, а ответ до клиента не дошёл.'},
+  {id:'ai-rag',title:'AI / RAG',desc:'Ответы только по источникам и оценка качества AI-фич.'}
+];
 
-const QUESTIONS=[
-{topic:"Требования",text:"Как превратить фразу заказчика «нужно просто и удобно» в проверяемую спецификацию?",hint:"Цель, акторы, сценарии, исключения, критерии приёмки и владелец решения."},
-{topic:"Архитектура",text:"Когда монолит лучше микросервисов? Защитите решение trade-offs.",hint:"Нагрузка, команда, стоимость изменений, границы и путь миграции."},
-{topic:"Данные и API",text:"Спроектируйте идемпотентный POST /entries: ключ, транзакция, повтор, конкурентная запись.",hint:"Уникальный ключ, сохранённый результат, проверка прав до изменения."},
-{topic:"Надёжность",text:"Ответ потерян после commit. Что показать клиенту при повторе и почему?",hint:"Тот же результат по ключу; новая команда ≠ повторная доставка."},
-{topic:"AI / RAG",text:"RAG вернул слабые источники. Продолжать генерацию или отказать? Обоснуйте.",hint:"Порог evidence, recall на эталоне, риск галлюцинации."},
-{topic:"AI / RAG",text:"Как оценить AI-классификатор отмен и какой критерий блокирует релиз?",hint:"Сравнение с эталоном; чужая запись = блокирующий дефект."}];
+const QA=[
+  {
+    topic:'requirements',
+    question:'Зачем нужна спецификация?',
+    short:'Это договорённость о том, что именно строим и как поймём, что получилось.',
+    example:'«Отмена брони без штрафа за 24 часа» превращается в правило, сценарии, ошибки и тест.',
+    traps:['Нет владельца и критерия приёмки','Не описаны исключительные потоки']
+  },
+  {
+    topic:'architecture',
+    question:'Почему не существует «лучшей» архитектуры?',
+    short:'Решение выбирают под нагрузку, команду, стоимость и сроки, а не по моде.',
+    example:'Модульный монолит проще микросервисов для одного продукта и маленькой команды.',
+    traps:['Распределённая транзакция без нужды','Кэш без политики инвалидации']
+  },
+  {
+    topic:'data-api',
+    question:'Что такое идемпотентность API?',
+    short:'Повтор того же запроса не должен создавать второй результат.',
+    example:'Telegram может прислать один и тот же update дважды: ключ доставки уникален, а результат команды сохраняется в той же транзакции.',
+    traps:['Ключ есть, но не связан с результатом','Повтор выбирает другую строку']
+  },
+  {
+    topic:'reliability',
+    question:'Что делать, если ответ потерян после записи?',
+    short:'Операция уже произошла, но клиент думает, что нет. Повтор не должен выполнять её второй раз.',
+    example:'Сначала commit и сохранённый результат, потом ответ. При потере ответа возвращаем тот же результат по ключу.',
+    traps:['Держать транзакцию во время сети','Генерировать новый requestId на каждый retry']
+  },
+  {
+    topic:'ai-rag',
+    question:'Как RAG отвечает только по источникам?',
+    short:'Сначала поиск похожих фрагментов, потом модель отвечает только с этим контекстом.',
+    example:'Если в документах ответа нет, система отказывается, а не придумывает.',
+    traps:['Нет оценки recall','Модель меняет данные без подтверждения']
+  },
+  {
+    topic:'ai-rag',
+    question:'Как оценивать качество AI-фич?',
+    short:'Проверяем на примерах с эталоном, а не «на глаз» после красивого ответа.',
+    example:'Для классификации отмен сравниваем предсказанный набор записей с эталоном.',
+    traps:['Нет негативных примеров','Модель принимает финансовое решение']
+  }
+];
 
-const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const cardsEl=$('#cards');
-function renderCards(q=''){const needle=q.trim().toLowerCase();
-  const list=CARDS.filter(c=>!needle||(c.title+' '+c.topic+' '+c.tags+' '+c.easy).toLowerCase().includes(needle));
-  cardsEl.innerHTML=list.length?list.map(c=>`<article class="card"><span class="tag">${c.topic}</span><h3>${c.title}</h3><p><strong>Простыми словами.</strong> ${c.easy}</p><p><strong>Пример.</strong> ${c.example}</p><p><strong>Ловушки:</strong></p><ul>${c.traps.map(t=>`<li>${t}</li>`).join('')}</ul></article>`).join(''):'<p>Ничего не найдено. Попробуйте другой запрос.</p>';}
-renderCards(); $('#search').addEventListener('input',e=>renderCards(e.target.value));
+const $=selector=>document.querySelector(selector);
+const esc=value=>String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const topicById=new Map(TOPICS.map(topic=>[topic.id,topic]));
+const navEl=$('#topicNav');
+let activeId=null;
 
-$$('.tabs button').forEach(b=>b.addEventListener('click',()=>{$$('.tabs button').forEach(x=>x.classList.toggle('active',x===b));$$('.panel').forEach(p=>p.classList.toggle('active',p.id===b.dataset.tab)); if(b.dataset.tab==='mock')showQuestion();}));
+function plural(count){return count===1?'вопрос':count<5&&count>1?'вопроса':'вопросов';}
 
-let current=null,lastTopic='',seconds=300,timerId=null;
-function pool(){const t=$('#topic').value;return t==='all'?QUESTIONS:QUESTIONS.filter(q=>q.topic===t);}
-function showQuestion(){const list=pool();if(!list.length)return;let next;do{next=list[Math.floor(Math.random()*list.length)]}while(list.length>1&&next===current);current=next;
- $('#qTopic').textContent=current.topic;$('#qText').textContent=current.text;$('#hint').textContent=current.hint;$('#answer').value='';resetTimer();lastTopic=current.topic;}
-function resetTimer(){clearInterval(timerId);seconds=300;drawTimer();timerId=setInterval(()=>{if(seconds>0){seconds--;drawTimer()}else clearInterval(timerId)},1000);}
-function drawTimer(){$('#timer').textContent=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');}
-$('#newQuestion').addEventListener('click',showQuestion);$('#topic').addEventListener('change',showQuestion);
-$('#listen').addEventListener('click',()=>{if(!current)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(current.text);u.lang='ru-RU';speechSynthesis.speak(u);}catch(e){$('#voiceStatus').textContent='Синтез речи недоступен в этом браузере.';}});
-$('#clearAnswer').addEventListener('click',()=>$('#answer').value='');
-$('#voice').addEventListener('click',()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;const st=$('#voiceStatus');
- if(!SR){st.textContent='Голосовой ввод не поддерживается; используйте текст.';return;}
- const r=new SR();r.lang='ru-RU';r.interimResults=false;st.textContent='Слушаю…';r.onresult=e=>{$('#answer').value=( $('#answer').value+' '+e.results[0][0].transcript).trim();st.textContent='Распознано.';};r.onerror=()=>st.textContent='Не удалось распознать; используйте текст.';r.onend=()=>{if(st.textContent==='Слушаю…')st.textContent='Готово.';};try{r.start()}catch(e){st.textContent='Микрофон недоступен или запрещён.';}});
+function renderNav(){
+  navEl.innerHTML=TOPICS.map((topic,index)=>{
+    const count=QA.filter(item=>item.topic===topic.id).length;
+    return `<button type="button" class="topic-item" data-topic="${topic.id}" aria-current="${topic.id===activeId}"><span class="topic-num">${String(index+1).padStart(2,'0')}</span><span class="topic-name">${esc(topic.title)}</span><span class="topic-count" aria-label="${count} ${plural(count)}">${count}</span></button>`;
+  }).join('');
+}
 
-$$('.score').forEach(s=>s.addEventListener('input',()=>{$('#o-'+s.id.slice(2)).textContent=s.value;}));
-const KEY='system-lab-sessions-v1';
-function loadSessions(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch{return[]}}
-function renderProgress(){const s=loadSessions();const el=$('#progressList');
- el.innerHTML=s.length?s.map(x=>`<article class="card"><span class="tag">${x.topic}</span><h3>${x.question}</h3><p>Оценка: ${x.scores.join(' · ')}/5</p><p>${x.answer||'Без текстового ответа'}</p><small>${new Date(x.at).toLocaleString('ru-RU')}</small></article>`).join(''):'<p>Пока нет сохранённых сессий. Пройдите одно mock-интервью.</p>';}
-$('#saveSession').addEventListener('click',()=>{if(!current)return;const scores=['structure','depth','tradeoff','check'].map(k=>Number($('#s-'+k).value));
- const all=loadSessions();all.unshift({topic:current.topic,question:current.text,answer:$('#answer').value.trim(),scores,at:Date.now()});localStorage.setItem(KEY,JSON.stringify(all.slice(0,50)));renderProgress();$('#saveStatus').textContent='Сохранено локально.';});
-$('#exportProgress').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(loadSessions(),null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='system-lab-progress.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500);});
-showQuestion();renderProgress();
+function renderTopic(){
+  const topic=topicById.get(activeId);
+  const items=QA.filter(item=>item.topic===activeId);
+  const index=TOPICS.findIndex(item=>item.id===activeId);
+  document.title=`${topic.title} · System Lab`;
+  $('#topicEyebrow').textContent=`Тема ${String(index+1).padStart(2,'0')} · ${items.length} ${plural(items.length)}`;
+  $('#topicTitle').textContent=topic.title;
+  $('#topicDesc').textContent=topic.desc;
+  $('#qaList').innerHTML=items.map((item,itemIndex)=>`
+    <article class="qa-card" style="--i:${itemIndex}">
+      <header class="qa-head">
+        <span class="qa-num" aria-hidden="true">${String(itemIndex+1).padStart(2,'0')}</span>
+        <h2>${esc(item.question)}</h2>
+      </header>
+      <div class="qa-answer">
+        <div class="qa-block">
+          <span class="qa-label">Коротко</span>
+          <p class="qa-lead">${esc(item.short)}</p>
+        </div>
+        <div class="qa-example">
+          <span class="qa-label">Пример</span>
+          <p>${esc(item.example)}</p>
+        </div>
+        <div class="qa-traps">
+          <span class="qa-label">Ловушки на интервью</span>
+          <ul>${item.traps.map(trap=>`<li>${esc(trap)}</li>`).join('')}</ul>
+        </div>
+      </div>
+    </article>`).join('');
+}
+
+function selectTopic(id,{updateHash=true}={}){
+  if(!topicById.has(id)||id===activeId)return;
+  activeId=id;
+  navEl.querySelectorAll('.topic-item').forEach(button=>button.setAttribute('aria-current',String(button.dataset.topic===id)));
+  renderTopic();
+  if(updateHash&&location.hash.slice(1)!==id)history.replaceState(null,'','#'+id);
+}
+
+navEl.addEventListener('click',event=>{
+  const button=event.target.closest('.topic-item');
+  if(button)selectTopic(button.dataset.topic);
+});
+window.addEventListener('hashchange',()=>selectTopic(location.hash.slice(1),{updateHash:false}));
+
+activeId=topicById.has(location.hash.slice(1))?location.hash.slice(1):TOPICS[0].id;
+renderNav();
+renderTopic();
