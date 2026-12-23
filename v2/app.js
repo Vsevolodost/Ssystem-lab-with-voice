@@ -3,7 +3,31 @@
 
   const source = window.SYSTEM_LAB_ROADMAP;
   if (!source || !Array.isArray(source.DATA) || !source.DATA.length) return;
-  const DATA = source.DATA;
+
+  /* Базовый маршрут + AI-расширение (AI Solution Architecture, AI Product Building, SDD) */
+  const extras = window.SYSTEM_LAB_EXTRAS && Array.isArray(window.SYSTEM_LAB_EXTRAS.blocks)
+    ? window.SYSTEM_LAB_EXTRAS.blocks
+    : [];
+  const DATA = (() => {
+    const base = source.DATA.slice();
+    if (!extras.length) return base;
+    const anchor = base.findIndex(block => block.id === 'b9');
+    const at = anchor === -1 ? base.length : anchor + 1;
+    return [...base.slice(0, at), ...extras, ...base.slice(at)];
+  })();
+
+  /* Дополнительные AI-вопросы в классические темы */
+  const extraQuestions = window.SYSTEM_LAB_EXTRAS && window.SYSTEM_LAB_EXTRAS.questions;
+  if (extraQuestions && typeof extraQuestions === 'object') {
+    for (const block of DATA) {
+      for (const topic of block.topics) {
+        const add = extraQuestions[topic.id];
+        if (Array.isArray(add) && add.length) {
+          topic.questions = [...(topic.questions || []), ...add];
+        }
+      }
+    }
+  }
 
   /* Акцентные цвета для блоков — светлые оттенки под тёмную тему */
   const COLORS = {
