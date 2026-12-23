@@ -1,116 +1,279 @@
-const TOPICS=[
-  {id:'requirements',title:'Требования',desc:'Как превратить ожидания заказчика в проверяемые договорённости.'},
-  {id:'architecture',title:'Архитектура',desc:'Почему выбор решения — всегда компромисс, а не поиск «лучшей» технологии.'},
-  {id:'data-api',title:'Данные и API',desc:'Идемпотентность, транзакции и корректная работа с повторами.'},
-  {id:'reliability',title:'Надёжность',desc:'Что происходит, когда операция уже выполнена, а ответ до клиента не дошёл.'},
-  {id:'ai-rag',title:'AI / RAG',desc:'Ответы только по источникам и оценка качества AI-фич.'}
-];
+(() => {
+  'use strict';
 
-const QA=[
-  {
-    topic:'requirements',
-    question:'Зачем нужна спецификация?',
-    short:'Это договорённость о том, что именно строим и как поймём, что получилось.',
-    example:'«Отмена брони без штрафа за 24 часа» превращается в правило, сценарии, ошибки и тест.',
-    traps:['Нет владельца и критерия приёмки','Не описаны исключительные потоки']
-  },
-  {
-    topic:'architecture',
-    question:'Почему не существует «лучшей» архитектуры?',
-    short:'Решение выбирают под нагрузку, команду, стоимость и сроки, а не по моде.',
-    example:'Модульный монолит проще микросервисов для одного продукта и маленькой команды.',
-    traps:['Распределённая транзакция без нужды','Кэш без политики инвалидации']
-  },
-  {
-    topic:'data-api',
-    question:'Что такое идемпотентность API?',
-    short:'Повтор того же запроса не должен создавать второй результат.',
-    example:'Telegram может прислать один и тот же update дважды: ключ доставки уникален, а результат команды сохраняется в той же транзакции.',
-    traps:['Ключ есть, но не связан с результатом','Повтор выбирает другую строку']
-  },
-  {
-    topic:'reliability',
-    question:'Что делать, если ответ потерян после записи?',
-    short:'Операция уже произошла, но клиент думает, что нет. Повтор не должен выполнять её второй раз.',
-    example:'Сначала commit и сохранённый результат, потом ответ. При потере ответа возвращаем тот же результат по ключу.',
-    traps:['Держать транзакцию во время сети','Генерировать новый requestId на каждый retry']
-  },
-  {
-    topic:'ai-rag',
-    question:'Как RAG отвечает только по источникам?',
-    short:'Сначала поиск похожих фрагментов, потом модель отвечает только с этим контекстом.',
-    example:'Если в документах ответа нет, система отказывается, а не придумывает.',
-    traps:['Нет оценки recall','Модель меняет данные без подтверждения']
-  },
-  {
-    topic:'ai-rag',
-    question:'Как оценивать качество AI-фич?',
-    short:'Проверяем на примерах с эталоном, а не «на глаз» после красивого ответа.',
-    example:'Для классификации отмен сравниваем предсказанный набор записей с эталоном.',
-    traps:['Нет негативных примеров','Модель принимает финансовое решение']
+  const source = window.SYSTEM_LAB_ROADMAP;
+  if (!source || !Array.isArray(source.DATA) || !source.DATA.length) return;
+  const DATA = source.DATA;
+
+  /* Акцентные цвета для блоков — светлые оттенки под тёмную тему */
+  const COLORS = {
+    teal: { accent: '#5eead4', soft: 'rgba(45,212,191,.16)', border: 'rgba(45,212,191,.38)' },
+    blue: { accent: '#7dd3fc', soft: 'rgba(56,189,248,.16)', border: 'rgba(56,189,248,.38)' },
+    amber: { accent: '#fcd34d', soft: 'rgba(245,158,11,.16)', border: 'rgba(245,158,11,.38)' },
+    rose: { accent: '#fda4af', soft: 'rgba(244,63,94,.16)', border: 'rgba(244,63,94,.38)' },
+    purple: { accent: '#c4b5fd', soft: 'rgba(139,92,246,.18)', border: 'rgba(167,139,250,.4)' },
+    green: { accent: '#6ee7b7', soft: 'rgba(16,185,129,.16)', border: 'rgba(16,185,129,.38)' }
+  };
+
+  const PROG_KEY = 'system-lab-v2-progress-v1';
+  const ACTIVE_KEY = 'system-lab-v2-block-v1';
+
+  const $ = selector => document.querySelector(selector);
+  const esc = value => String(value).replace(/[&<>"']/g, ch => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[ch]));
+  const plural = (n, one, few, many) => {
+    const mod10 = n % 10, mod100 = n % 100;
+    if (mod10 === 1 && mod100 !== 11) return one;
+    if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few;
+    return many;
+  };
+
+  const blockById = new Map(DATA.map(block => [block.id, block]));
+  const navEl = $('#topicNav');
+  const mainEl = $('#main');
+
+  let prog = loadProg();
+  const openTopics = new Set();
+  const openAnswers = new Set();
+  let activeBlock = resolveInitialBlock();
+
+  function loadProg() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(PROG_KEY) || '{}');
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch {
+      return {};
+    }
   }
-];
 
-const $=selector=>document.querySelector(selector);
-const esc=value=>String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-const topicById=new Map(TOPICS.map(topic=>[topic.id,topic]));
-const navEl=$('#topicNav');
-let activeId=null;
+  function saveProg() {
+    try { localStorage.setItem(PROG_KEY, JSON.stringify(prog)); } catch {}
+  }
 
-function plural(count){return count===1?'вопрос':count<5&&count>1?'вопроса':'вопросов';}
+  function saveActive() {
+    try { localStorage.setItem(ACTIVE_KEY, activeBlock); } catch {}
+  }
 
-function renderNav(){
-  navEl.innerHTML=TOPICS.map((topic,index)=>{
-    const count=QA.filter(item=>item.topic===topic.id).length;
-    return `<button type="button" class="topic-item" data-topic="${topic.id}" aria-current="${topic.id===activeId}"><span class="topic-num">${String(index+1).padStart(2,'0')}</span><span class="topic-name">${esc(topic.title)}</span><span class="topic-count" aria-label="${count} ${plural(count)}">${count}</span></button>`;
-  }).join('');
-}
+  function resolveInitialBlock() {
+    const fromHash = location.hash.slice(1);
+    if (blockById.has(fromHash)) return fromHash;
+    let saved = null;
+    try { saved = localStorage.getItem(ACTIVE_KEY); } catch {}
+    if (saved && blockById.has(saved)) return saved;
+    return DATA[0].id;
+  }
 
-function renderTopic(){
-  const topic=topicById.get(activeId);
-  const items=QA.filter(item=>item.topic===activeId);
-  const index=TOPICS.findIndex(item=>item.id===activeId);
-  document.title=`${topic.title} · System Lab`;
-  $('#topicEyebrow').textContent=`Тема ${String(index+1).padStart(2,'0')} · ${items.length} ${plural(items.length)}`;
-  $('#topicTitle').textContent=topic.title;
-  $('#topicDesc').textContent=topic.desc;
-  $('#qaList').innerHTML=items.map((item,itemIndex)=>`
-    <article class="qa-card" style="--i:${itemIndex}">
-      <header class="qa-head">
-        <span class="qa-num" aria-hidden="true">${String(itemIndex+1).padStart(2,'0')}</span>
-        <h2>${esc(item.question)}</h2>
-      </header>
-      <div class="qa-answer">
-        <div class="qa-block">
-          <span class="qa-label">Коротко</span>
-          <p class="qa-lead">${esc(item.short)}</p>
-        </div>
-        <div class="qa-example">
-          <span class="qa-label">Пример</span>
-          <p>${esc(item.example)}</p>
-        </div>
-        <div class="qa-traps">
-          <span class="qa-label">Ловушки на интервью</span>
-          <ul>${item.traps.map(trap=>`<li>${esc(trap)}</li>`).join('')}</ul>
-        </div>
+  function colorOf(block) {
+    return COLORS[block.color] || COLORS.teal;
+  }
+
+  function blockStats(block) {
+    const total = block.topics.length;
+    const done = block.topics.filter(topic => !!prog[topic.id]).length;
+    return { total, done, pct: total ? Math.round(done / total * 100) : 0 };
+  }
+
+  function overall() {
+    const ids = DATA.flatMap(block => block.topics.map(topic => topic.id));
+    const total = ids.length;
+    const done = ids.filter(id => !!prog[id]).length;
+    return { total, done, left: total - done, pct: total ? Math.round(done / total * 100) : 0 };
+  }
+
+  function renderNav() {
+    const ov = overall();
+    $('#ovPct').textContent = ov.pct + '%';
+    $('#ovTotal').textContent = ov.total;
+    $('#ovBar').style.width = ov.pct + '%';
+
+    navEl.innerHTML = DATA.map(block => {
+      const c = colorOf(block);
+      const st = blockStats(block);
+      const active = block.id === activeBlock;
+      return `<button type="button" class="nav-item" data-block="${block.id}" ${active ? 'aria-current="true"' : ''} style="--accent:${c.accent};--soft:${c.soft};--border:${c.border}">
+        <span class="nav-icon" aria-hidden="true">${block.icon}</span>
+        <span class="nav-text">
+          <span class="nav-name">${esc(block.title)}</span>
+          <span class="nav-bar" aria-hidden="true"><i style="width:${st.pct}%"></i></span>
+        </span>
+        <span class="nav-pct" aria-label="Пройдено ${st.pct}%">${st.pct}%</span>
+      </button>`;
+    }).join('');
+
+    /* На узком экране список — горизонтальная лента: держим активный раздел в видимой области */
+    if (navEl.scrollWidth > navEl.clientWidth) {
+      const current = navEl.querySelector('[aria-current="true"]');
+      if (current) {
+        const navRect = navEl.getBoundingClientRect();
+        const btnRect = current.getBoundingClientRect();
+        navEl.scrollLeft += btnRect.left - navRect.left - (navEl.clientWidth - btnRect.width) / 2;
+      }
+    }
+  }
+
+  function renderQuestion(topic, qo, index) {
+    const key = `${topic.id}-q${index}`;
+    const isString = typeof qo === 'string';
+    const question = isString ? qo : qo.q;
+    const answer = !isString && qo.a ? qo.a : null;
+
+    if (!answer) {
+      return `<li class="q-item"><div class="q-row static"><span class="q-bullet" aria-hidden="true">?</span><span class="q-text">${question}</span></div></li>`;
+    }
+
+    const open = openAnswers.has(key);
+    return `<li class="q-item${open ? ' open' : ''}" data-qkey="${key}">
+      <button type="button" class="q-row" aria-expanded="${open}" data-action="answer">
+        <span class="q-bullet" aria-hidden="true">?</span>
+        <span class="q-text">${question}</span>
+        <span class="q-toggle"><span class="q-toggle-text">${open ? 'скрыть' : 'ответ'}</span><span class="q-arrow" aria-hidden="true">▾</span></span>
+      </button>
+      <div class="q-ans" ${open ? '' : 'hidden'}>${answer}</div>
+    </li>`;
+  }
+
+  function renderTopic(topic) {
+    const done = !!prog[topic.id];
+    const open = openTopics.has(topic.id);
+    const questions = topic.questions || [];
+    const tasks = topic.tasks || [];
+    const sub = done
+      ? '✓ пройдено'
+      : `${questions.length} ${plural(questions.length, 'вопрос', 'вопроса', 'вопросов')}`;
+
+    return `<article class="topic-card${open ? ' open' : ''}${done ? ' done' : ''}" data-topic="${topic.id}">
+      <div class="topic-head">
+        <button type="button" class="topic-check" aria-pressed="${done}" aria-label="${done ? 'Снять отметку' : 'Отметить'} «${esc(topic.title)}»" data-action="check">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+        </button>
+        <button type="button" class="topic-toggle" aria-expanded="${open}" aria-controls="body-${topic.id}" data-action="toggle">
+          <span class="topic-text">
+            <span class="topic-title">${esc(topic.title)}</span>
+            <span class="topic-sub">${sub}</span>
+          </span>
+          <span class="topic-chev" aria-hidden="true">▾</span>
+        </button>
       </div>
-    </article>`).join('');
-}
+      <div class="topic-body" id="body-${topic.id}" ${open ? '' : 'hidden'}>
+        <div class="theory">${topic.theory || ''}</div>
+        ${questions.length ? `<div class="qlabel">Вопросы с собеседований</div><ul class="qlist">${questions.map((qo, index) => renderQuestion(topic, qo, index)).join('')}</ul>` : ''}
+        ${tasks.length ? `<div class="task-label">Практика</div><ul class="tasks-list">${tasks.map(task => `<li>${task}</li>`).join('')}</ul>` : ''}
+      </div>
+    </article>`;
+  }
 
-function selectTopic(id,{updateHash=true}={}){
-  if(!topicById.has(id)||id===activeId)return;
-  activeId=id;
-  navEl.querySelectorAll('.topic-item').forEach(button=>button.setAttribute('aria-current',String(button.dataset.topic===id)));
-  renderTopic();
-  if(updateHash&&location.hash.slice(1)!==id)history.replaceState(null,'','#'+id);
-}
+  function renderMain() {
+    const block = blockById.get(activeBlock);
+    if (!block) return;
+    const c = colorOf(block);
+    const st = blockStats(block);
+    const ov = overall();
+    document.title = `${block.title} · System Lab`;
 
-navEl.addEventListener('click',event=>{
-  const button=event.target.closest('.topic-item');
-  if(button)selectTopic(button.dataset.topic);
-});
-window.addEventListener('hashchange',()=>selectTopic(location.hash.slice(1),{updateHash:false}));
+    const stats = `<div class="stats-row">
+      <div class="stat-card"><div class="stat-val accent-teal">${ov.pct}%</div><div class="stat-label">Общий прогресс</div></div>
+      <div class="stat-card"><div class="stat-val">${ov.done}</div><div class="stat-label">Пройдено тем</div></div>
+      <div class="stat-card"><div class="stat-val accent-rose">${ov.left}</div><div class="stat-label">Осталось</div></div>
+      <div class="stat-card"><div class="stat-val">${DATA.length}</div><div class="stat-label">Разделов всего</div></div>
+    </div>`;
 
-activeId=topicById.has(location.hash.slice(1))?location.hash.slice(1):TOPICS[0].id;
-renderNav();
-renderTopic();
+    const hero = `<section class="block-hero" style="--accent:${c.accent};--soft:${c.soft};--border:${c.border}" aria-labelledby="blockTitle">
+      <span class="block-badge">${block.icon} ${esc(block.tag)}</span>
+      <h1 class="block-h1" id="blockTitle">${esc(block.title)}</h1>
+      <p class="block-desc">${esc(block.desc)}</p>
+      <div class="block-progress">
+        <div class="prog-track" aria-hidden="true"><div class="prog-fill" style="width:${st.pct}%"></div></div>
+        <span class="block-pct">${st.pct}%</span>
+        <span class="block-done">${st.done} из ${st.total} ${plural(st.total, 'темы', 'тем', 'тем')}</span>
+      </div>
+    </section>`;
+
+    mainEl.innerHTML = stats + hero + `<div class="topics-main">${block.topics.map(renderTopic).join('')}</div>
+      <p class="main-note">Отмечай тему слева от заголовка — она засчитается в прогресс. Нажми на вопрос, чтобы увидеть разбор. Прогресс сохраняется в этом браузере.</p>`;
+  }
+
+  function selectBlock(id) {
+    if (!blockById.has(id)) return;
+    activeBlock = id;
+    saveActive();
+    if (location.hash.slice(1) !== id) history.replaceState(null, '', '#' + id);
+    renderNav();
+    renderMain();
+    window.scrollTo(0, 0);
+  }
+
+  function toggleDone(card) {
+    const id = card.dataset.topic;
+    if (prog[id]) delete prog[id]; else prog[id] = true;
+    saveProg();
+    const y = window.scrollY;
+    renderNav();
+    renderMain();
+    window.scrollTo(0, y);
+  }
+
+  navEl.addEventListener('click', event => {
+    const button = event.target.closest('.nav-item');
+    if (button) selectBlock(button.dataset.block);
+  });
+
+  mainEl.addEventListener('click', event => {
+    const check = event.target.closest('[data-action="check"]');
+    if (check) {
+      const card = check.closest('.topic-card');
+      if (card) toggleDone(card);
+      return;
+    }
+
+    const toggle = event.target.closest('[data-action="toggle"]');
+    if (toggle) {
+      const card = toggle.closest('.topic-card');
+      if (!card) return;
+      const id = card.dataset.topic;
+      const open = !openTopics.has(id);
+      if (open) openTopics.add(id); else openTopics.delete(id);
+      card.classList.toggle('open', open);
+      toggle.setAttribute('aria-expanded', String(open));
+      const body = card.querySelector('.topic-body');
+      if (body) body.hidden = !open;
+      return;
+    }
+
+    const answer = event.target.closest('[data-action="answer"]');
+    if (answer) {
+      const item = answer.closest('.q-item');
+      if (!item) return;
+      const key = item.dataset.qkey;
+      const open = !openAnswers.has(key);
+      if (open) openAnswers.add(key); else openAnswers.delete(key);
+      item.classList.toggle('open', open);
+      answer.setAttribute('aria-expanded', String(open));
+      const panel = item.querySelector('.q-ans');
+      if (panel) panel.hidden = !open;
+      const label = answer.querySelector('.q-toggle-text');
+      if (label) label.textContent = open ? 'скрыть' : 'ответ';
+    }
+  });
+
+  $('#resetBtn').addEventListener('click', () => {
+    if (!confirm('Сбросить весь прогресс?')) return;
+    prog = {};
+    openTopics.clear();
+    openAnswers.clear();
+    saveProg();
+    renderNav();
+    renderMain();
+  });
+
+  window.addEventListener('hashchange', () => {
+    const id = location.hash.slice(1);
+    if (blockById.has(id) && id !== activeBlock) selectBlock(id);
+  });
+
+  if (location.hash.slice(1) !== activeBlock) {
+    history.replaceState(null, '', '#' + activeBlock);
+  }
+  renderNav();
+  renderMain();
+})();

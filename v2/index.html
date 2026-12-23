@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <title>System Lab — темы и ответы для собеседования</title>
-  <meta name="description" content="Короткие разборы тем для собеседования системного аналитика: требования, архитектура, API, надёжность и AI/RAG.">
+  <title>System Lab — план подготовки системного аналитика</title>
+  <meta name="description" content="Senior SA Roadmap: 12 разделов и 27 тем с теорией, вопросами с собеседований и развёрнутыми ответами.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="styles.css">
@@ -13,34 +13,38 @@
 <body>
 <header class="site-header">
   <div class="site-header-inner">
-    <a class="brand" href="#requirements" aria-label="System Lab — к темам"><span class="brand-mark" aria-hidden="true">S</span><span>system<span class="brand-light">lab</span></span></a>
-    <span class="header-note">Системный анализ · AI-архитектура</span>
+    <a class="brand" href="#b1" aria-label="System Lab — в начало"><span class="brand-mark" aria-hidden="true">S</span><span>system<span class="brand-light">lab</span></span></a>
+    <span class="header-note">Senior SA Roadmap · теория и вопросы с собеседований</span>
     <a class="header-link" href="../index.html">Полная программа <span aria-hidden="true">↗</span></a>
   </div>
 </header>
 
 <main class="workspace">
-  <aside class="topics" aria-label="Темы">
-    <p class="topics-label">Темы</p>
-    <nav id="topicNav" class="topic-list" aria-label="Список тем"></nav>
+  <aside class="topics" aria-label="Разделы курса">
+    <div class="overall" aria-label="Общий прогресс">
+      <div class="overall-row">
+        <span class="overall-num" id="ovPct">0%</span>
+        <span class="overall-label">пройдено из <b id="ovTotal">0</b> тем</span>
+      </div>
+      <div class="prog-track" aria-hidden="true"><div class="prog-fill" id="ovBar" style="width:0%"></div></div>
+    </div>
+    <p class="topics-label">Разделы</p>
+    <nav id="topicNav" class="topic-list" aria-label="Список разделов"></nav>
+    <div class="topics-foot">
+      <button class="reset-btn" id="resetBtn" type="button">↺ Сбросить прогресс</button>
+    </div>
   </aside>
 
-  <section class="content" aria-labelledby="topicTitle">
-    <header class="topic-head">
-      <p class="eyebrow" id="topicEyebrow"></p>
-      <h1 id="topicTitle">Требования</h1>
-      <p class="topic-desc" id="topicDesc"></p>
-    </header>
-    <div id="qaList" class="qa-list"></div>
-  </section>
+  <section class="content" id="main" aria-label="Раздел курса"></section>
 </main>
 
 <footer class="site-footer">
   <div class="site-footer-inner">
-    <span>System Lab · авторские учебные материалы</span>
-    <span>Готовься спокойно: вопрос → короткий ответ → пример → ловушки</span>
+    <span>System Lab · Senior SA Roadmap</span>
+    <span>Прогресс хранится в этом браузере · Авторские учебные материалы</span>
   </div>
 </footer>
+<script src="roadmap-data.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
