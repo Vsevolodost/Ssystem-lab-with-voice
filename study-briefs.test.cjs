@@ -24,11 +24,13 @@ test('the entire catalog has a concise core, and authored overrides match existi
     assert(brief.example.length <= 380, lesson.id + ': long example');
   }
 });
-test('both entry pages load the compact presentation before the application', () => {
-  for (const file of ['index.html', 'course.html']) {
-    const page = read(file);
-    const brief = page.indexOf('study-briefs.js?v=');
-    assert(brief > 0 && brief < page.indexOf('study-app.js?v='), file);
-    assert(page.includes('study-brief.css?v='), file);
+test('the entry page loads the compact KB styles and data before the application', () => {
+  const page = read('index.html');
+  assert(page.includes('v2/unified.css'), 'index.html');
+  const order = ['study-data.js', 'v2/unified-data.js', 'v2/kb-source.js', 'v2/kb-core.js', 'v2/app.js']
+    .map(marker => page.indexOf(marker));
+  assert(order.every(position => position > 0), 'index.html');
+  for (let index = 1; index < order.length; index++) {
+    assert(order[index - 1] < order[index], 'index.html');
   }
 });

@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
-
 :root{
   color-scheme:dark;
   --bg:#070a14;
@@ -366,6 +364,30 @@ button:focus-visible,a:focus-visible{outline:3px solid #75d9f3;outline-offset:2p
 .block-done{color:#7f8aa4;font-size:11px;white-space:nowrap}
 
 .topics-main{display:flex;flex-direction:column;gap:11px}
+.subsections{display:flex;flex-direction:column;gap:26px}
+.sub-block{min-width:0}
+.sub-head{
+  display:flex;
+  flex-direction:column;
+  gap:5px;
+  margin:0 2px 11px;
+  padding-left:13px;
+  border-left:2px solid rgba(167,139,250,.55);
+}
+.sub-title{
+  margin:0;
+  color:#eef0fa;
+  font:700 clamp(15px,1.6vw,17px)/1.3 Manrope,sans-serif;
+  letter-spacing:-.025em;
+}
+.sub-desc{
+  margin:0;
+  max-width:760px;
+  color:#8792ad;
+  font-size:12px;
+  line-height:1.6;
+}
+.sub-topics{display:flex;flex-direction:column;gap:11px}
 .topic-card{
   position:relative;
   overflow:hidden;
@@ -844,7 +866,12 @@ button:focus-visible,a:focus-visible{outline:3px solid #75d9f3;outline-offset:2p
   .reset-btn{min-height:36px;padding:6px 10px}
   .stats-row{grid-template-columns:repeat(2,minmax(0,1fr))}
   .block-hero{padding:21px 20px;border-radius:20px}
+  .topic-card{border-radius:18px}
   .topic-head{padding:14px}
+  .subsections{gap:22px}
+  .sub-head{margin-bottom:9px;padding-left:11px}
+  .sub-title{font-size:14.5px}
+  .sub-desc{font-size:11.5px}
   .topic-body{padding:0 16px 20px}
   .q-ans{margin:0 12px 12px}
   .site-footer-inner{padding:20px 18px 26px}

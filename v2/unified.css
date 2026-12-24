@@ -1,0 +1,53 @@
+/* Дополнения к существующей тёмной теме System Lab. */
+.course-column, .course-column .content, .topic-text, .q-text { min-width: 0; }
+.course-column { width: 100%; max-width: 100%; }
+.course-column .content { width: 100%; }
+.course-skip { position: fixed; top: 8px; left: 8px; z-index: 1000; padding: 12px 18px; border-radius: 10px; background: #17233a; color: #fff; transform: translateY(-160%); }
+.course-skip:focus { transform: none; }
+.course-search { margin: 0 0 20px; padding: 16px 18px; border: 1px solid rgba(186,198,236,.17); border-radius: 16px; background: rgba(25,34,55,.65); }
+.course-search label { display: block; margin-bottom: 8px; font-size: 13px; font-weight: 600; color: #dce5fb; }
+.search-row { display: flex; gap: 8px; align-items: center; }
+.search-row input, .search-row button { min-height: 44px; border: 1px solid rgba(186,198,236,.24); border-radius: 10px; padding: 10px 12px; background: #10182b; color: #eef2ff; font: inherit; }
+.search-row input { flex: 1; width: 100%; min-width: 0; font-size: 16px; }
+.search-row input::placeholder { color: #9daac5; }
+.search-row button { cursor: pointer; font-size: 13px; }
+#searchStatus:not(:empty) { margin-top: 12px; color: #c1cde7; font-size: 13px; }
+#searchResults { list-style: none; margin: 12px 0 0; padding: 0; max-height: min(45vh, 420px); overflow: auto; overscroll-behavior: contain; }
+#searchResults li + li { border-top: 1px solid rgba(186,198,236,.14); }
+#searchResults a { display: block; padding: 12px 6px; color: #edf2ff; text-decoration: none; overflow-wrap: anywhere; }
+#searchResults a:hover, #searchResults a:focus-visible { background: rgba(94,234,212,.08); }
+#searchResults small { display: block; margin-top: 4px; color: #aebddc; }
+.course-notice { color: #fcd34d; margin: 12px 0; }
+.course-group { margin: 22px 0 8px; color: #b6c5e0; font-size: 14px; font-weight: 650; line-height: 1.5; letter-spacing: .025em; }
+.course-group:first-child { margin-top: 4px; }
+.topic-card, #main, #courseSearch { scroll-margin-top: 96px; }
+.topic-card .theory, .topic-card .q-ans, .topic-card .topic-title, .topic-card .q-text { overflow-wrap: anywhere; }
+.topic-card .theory { min-width: 0; max-width: 100%; overflow-x: auto; }
+.topic-card .theory pre { max-width: 100%; overflow-x: auto; white-space: pre; }
+.topic-card .theory code { overflow-wrap: anywhere; }
+.topic-card .theory .dg { max-width: 100%; overflow-x: auto; }
+.topic-card .theory .dg svg { display: block; }
+.topic-card .theory .compact-diagram svg { min-width: 0; max-width: 480px; margin: 0 auto; }
+.topic-permalink { display: inline-flex; align-items: center; min-height: 36px; margin: 8px 0; color: #7dd3fc; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+.course-example { padding: 12px 14px; margin: 12px 0; border-left: 3px solid #5eead4; border-radius: 0 8px 8px 0; background: rgba(45,212,191,.07); }
+.course-flow { margin: 10px 0; color: #b9c9e6; line-height: 1.7; font-size: 13px; }
+.course-detail { margin: 14px 0; }
+.course-detail summary { cursor: pointer; color: #a8cffa; padding: 8px 0; font-weight: 600; }
+.course-detail[open] summary { margin-bottom: 8px; }
+.course-column [hidden] { display: none !important; }
+:where(a, button, input, summary):focus-visible { outline: 3px solid #5eead4; outline-offset: 3px; }
+#main:focus { outline: none; }
+@media (max-width: 760px) {
+  .course-search { padding: 12px; margin-bottom: 14px; }
+  .search-row button { padding-inline: 9px; }
+  .course-group { margin-top: 16px; }
+  .topic-card .theory .dg:not(.compact-diagram) svg { min-width: 600px; }
+  .topic-card .theory table { display: block; max-width: 100%; overflow-x: auto; }
+  .topic-card .theory .cmp-grid, .topic-card .theory .vs-grid, .topic-card .theory .insight-grid { grid-template-columns: minmax(0, 1fr); }
+  .topic-card .topic-check { position: relative; }
+  .topic-card .topic-check::after { content: ''; position: absolute; inset: -7px; }
+  .topic-card .topic-toggle, .topic-card .q-row, .topic-permalink { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation: none !important; transition: none !important; }
+}

@@ -24,7 +24,11 @@ test('workshop errors enter review and restore through the existing progress bac
  const b=learning.create(storage(),lessons,tasks,()=>1700000000000);b.restore(b.validateBackup(a.backup()));assert.equal(b.record(task).selected,wrong);
  b.answer(task,task.correct);assert(!b.mistakes(task));assert(!b.due(task));assert.equal(b.read('system-lab-skill-v1-'+task.lessonId),null);
 });
-test('both entry pages load workshop scripts before application, and local server serves both',()=>{
- for(const file of ['index.html','course.html']){const html=fs.readFileSync(file,'utf8');assert(html.indexOf('study-workshops.js')<html.indexOf('study-app.js'));assert(html.indexOf('study-workshop-ui.js')<html.indexOf('study-app.js'));}
- const server=fs.readFileSync('assistant-server.cjs','utf8');assert(server.includes("'study-workshops.js'"));assert(server.includes("'study-workshop-ui.js'"));
+test('the entry page loads KB parts before the app, and local server serves KB assets and legacy workshops',()=>{
+ const html=fs.readFileSync('index.html','utf8');
+ assert(html.indexOf('v2/kb-core.js')>0);
+ assert(html.indexOf('v2/kb-core.js')<html.indexOf('v2/app.js'));
+ const server=fs.readFileSync('assistant-server.cjs','utf8');
+ assert(server.includes("'study-workshops.js'"));assert(server.includes("'study-workshop-ui.js'"));
+ assert(server.includes("'v2/app.js'"));assert(server.includes("'v2/kb-core.js'"));
 });

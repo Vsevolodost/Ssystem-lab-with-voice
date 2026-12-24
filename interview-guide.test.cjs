@@ -20,11 +20,16 @@ test('the core interview set links to known lessons and offers short answers',()
    const question=item.question.toLowerCase();assert(!normalized.has(question),item.id);normalized.add(question);
  }
 });
-test('both static entry points load the data and guide before the app',()=>{
- for(const page of ['index.html','course.html']){
-  const html=read(page);
-  const links=['interview-core.js?v=','interview-guide.js?v=','study-app.js?v='].map(marker=>html.indexOf(marker));
-  assert(0<links[0]&&links[0]<links[1]&&links[1]<links[2],page);
-  assert(html.includes('interview-guide.css?v='),page);
+test('the entry page loads study data and all KB parts before the app',()=>{
+ const page='index.html';
+ const html=read(page);
+ const scripts=['study-data.js','v2/roadmap-data.js','v2/roadmap-extension.js','v2/unified-data.js','v2/kb-source.js','v2/kb-profession.js','v2/kb-requirements.js','v2/kb-doc.js','v2/kb-db.js','v2/kb-api.js','v2/kb-security.js','v2/kb-arch.js','v2/kb-ai.js','v2/kb-core.js','v2/app.js'];
+ let prev=-1;
+ for(const marker of scripts){
+  const pos=html.indexOf(marker);
+  assert(pos>prev,marker);
+  prev=pos;
  }
+ assert(html.includes('v2/styles.css')&&html.includes('v2/unified.css'),page);
+ assert(read('course.html').includes("location.replace('index.html'"),'course.html redirects to the KB');
 });

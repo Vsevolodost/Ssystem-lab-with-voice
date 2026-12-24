@@ -1,3 +1,77 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><script src="study-theme.js?v=tools1"></script><title>Собеседование системного аналитика · System Lab</title><meta name="description" content="Типовые вопросы на собеседовании системного аналитика и короткие примеры ответов: требования, API, Kafka, SQL и архитектура."><link rel="stylesheet" href="study.css?v=pages-no-audio1"><link rel="stylesheet" href="study-features.css?v=applied1"><link rel="stylesheet" href="study-brief.css?v=brief1"><link rel="stylesheet" href="interview-guide.css?v=interview1"></head>
-<body><a class="skip-link" href="#main">К содержанию</a><header class="topbar"><div class="topbar-inner"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">S</span>System Lab</a><span class="topbar-note">Системный анализ · AI-архитектура</span><div class="header-actions"><button type="button" id="glossary-open" class="glossary-open">Термины</button><button type="button" id="theme-toggle" class="theme-toggle" aria-pressed="false">☾ Тёмная тема</button></div></div></header><p id="storage-notice" class="storage-notice" role="status" hidden>Браузер не разрешил сохранить изменения. Они могут пропасть после закрытия страницы.</p><div id="study-app"></div><noscript><p>Для каталога и тренажёра включи JavaScript. <a href="Roadmap-SA.html">Открыть исходный справочник</a>.</p></noscript><footer>Прогресс и ответы на тесты сохраняются в этом браузере. Отметка «Разобрался» — твоя оценка понимания.</footer><script src="roadmap-index.js?v=applied1"></script><script src="study-data.js?v=20261118-tools1"></script><script src="study-enrichment.js?v=20261118-tools1"></script><script src="study-explanations.js?v=expanded"></script><script src="study-quizzes.js?v=expanded"></script><script src="study-learning.js?v=tools1"></script><script src="study-tools-data.js?v=tools1"></script><script src="study-module-checks.js?v=tools1"></script><script src="study-simulations.js?v=tools1"></script><script src="study-workshops.js?v=workshops1"></script><script src="study-workshop-ui.js?v=applied1"></script><script src="study-cases-sa.js?v=applied1"></script><script src="study-cases-systems.js?v=applied1"></script><script src="study-cases-ai.js?v=applied1"></script><script src="study-applied.js?v=applied1"></script><script src="study-artifacts.js?v=applied1"></script><script src="study-diagrams.js?v=applied1"></script><script src="study-dashboard.js?v=applied1"></script><script src="study-briefs.js?v=brief1"></script><script src="interview-core.js?v=interview1"></script><script src="interview-guide.js?v=interview1"></script><script src="study-app.js?v=interview1"></script></body></html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:">
+  <link rel="icon" href="data:,">
+  <title>System Lab — системный анализ и AI-архитектура</title>
+  <meta name="description" content="12 разделов по системному анализу: профессия и процесс, требования, документация и нотации, базы данных, API и интеграции, безопасность, архитектура и System Design, AI/ML, AI-архитектура, AI-продукт, SDD и финтех. Теория, схемы, примеры и вопросы с ответами.">
+  <link rel="stylesheet" href="v2/styles.css">
+  <link rel="stylesheet" href="v2/unified.css">
+</head>
+<body>
+<a class="course-skip" href="#main">К содержанию раздела</a>
+<header class="site-header">
+  <div class="site-header-inner">
+    <a class="brand" href="#b1" aria-label="System Lab — к первому разделу"><span class="brand-mark" aria-hidden="true">S</span><span>system<span class="brand-light">lab</span></span></a>
+    <span class="header-note">Системный анализ · Архитектура · AI-продукты</span>
+    <a class="header-link" href="#courseSearch">Поиск по темам</a>
+  </div>
+</header>
+<main class="workspace">
+  <aside class="topics" aria-label="Разделы курса">
+    <div class="overall" aria-label="Общий прогресс">
+      <div class="overall-row">
+        <span class="overall-num" id="ovPct">0%</span>
+        <span class="overall-label">пройдено из <b id="ovTotal">0</b> тем</span>
+      </div>
+      <div class="prog-track" aria-hidden="true"><div class="prog-fill" id="ovBar" style="width:0%"></div></div>
+    </div>
+    <p class="topics-label">Разделы</p>
+    <nav id="topicNav" class="topic-list" aria-label="Список разделов"></nav>
+    <div class="topics-foot">
+      <button class="reset-btn" id="resetBtn" type="button">↺ Сбросить прогресс</button>
+    </div>
+  </aside>
+  <div class="course-column">
+    <div class="course-search" role="search">
+      <label for="courseSearch">Поиск по курсу</label>
+      <div class="search-row">
+        <input id="courseSearch" type="search" autocomplete="off" placeholder="Например, Kafka, UML или RAG" aria-controls="searchResults" maxlength="160">
+        <button id="clearSearch" type="button" hidden>Очистить</button>
+      </div>
+      <div id="searchStatus" role="status" aria-live="polite"></div>
+      <ul id="searchResults" hidden></ul>
+    </div>
+    <p id="storageNotice" class="course-notice" role="status" hidden>Браузер не разрешил сохранить прогресс. Изменения могут пропасть после закрытия страницы.</p>
+    <section class="content" id="main" tabindex="-1" aria-label="Раздел курса">
+      <p class="main-note" id="loadingNotice">Загрузка материалов…</p>
+    </section>
+    <noscript><p>Для навигации и вопросов включите JavaScript. <a href="Roadmap-SA.html">Исходный справочник</a>.</p></noscript>
+  </div>
+</main>
+<footer class="site-footer">
+  <div class="site-footer-inner">
+    <span>System Lab · Системный анализ и AI</span>
+    <span>Прогресс хранится в этом браузере · Авторские учебные примеры</span>
+  </div>
+</footer>
+<script src="study-data.js"></script>
+<script src="v2/roadmap-data.js"></script>
+<script src="v2/roadmap-extension.js"></script>
+<script src="v2/unified-data.js"></script>
+<script src="v2/kb-source.js"></script>
+<script src="v2/kb-profession.js"></script>
+<script src="v2/kb-requirements.js"></script>
+<script src="v2/kb-doc.js"></script>
+<script src="v2/kb-db.js"></script>
+<script src="v2/kb-api.js"></script>
+<script src="v2/kb-security.js"></script>
+<script src="v2/kb-arch.js"></script>
+<script src="v2/kb-ai.js"></script>
+<script src="v2/kb-core.js"></script>
+<script src="v2/app.js"></script>
+</body>
+</html>

@@ -1,33 +1,9 @@
 (() => {
   'use strict';
 
-  const source = window.SYSTEM_LAB_ROADMAP;
-  if (!source || !Array.isArray(source.DATA) || !source.DATA.length) return;
-
-  /* Базовый маршрут + AI-расширение (AI Solution Architecture, AI Product Building, SDD) */
-  const extras = window.SYSTEM_LAB_EXTRAS && Array.isArray(window.SYSTEM_LAB_EXTRAS.blocks)
-    ? window.SYSTEM_LAB_EXTRAS.blocks
-    : [];
-  const DATA = (() => {
-    const base = source.DATA.slice();
-    if (!extras.length) return base;
-    const anchor = base.findIndex(block => block.id === 'b9');
-    const at = anchor === -1 ? base.length : anchor + 1;
-    return [...base.slice(0, at), ...extras, ...base.slice(at)];
-  })();
-
-  /* Дополнительные AI-вопросы в классические темы */
-  const extraQuestions = window.SYSTEM_LAB_EXTRAS && window.SYSTEM_LAB_EXTRAS.questions;
-  if (extraQuestions && typeof extraQuestions === 'object') {
-    for (const block of DATA) {
-      for (const topic of block.topics) {
-        const add = extraQuestions[topic.id];
-        if (Array.isArray(add) && add.length) {
-          topic.questions = [...(topic.questions || []), ...add];
-        }
-      }
-    }
-  }
+  const kb = window.SYSTEM_LAB_KB;
+  if (!kb || !Array.isArray(kb.blocks) || !kb.blocks.length) return;
+  const DATA = kb.blocks;
 
   /* Акцентные цвета для блоков — светлые оттенки под тёмную тему */
   const COLORS = {
@@ -42,6 +18,19 @@
   const PROG_KEY = 'system-lab-v2-progress-v1';
   const ACTIVE_KEY = 'system-lab-v2-block-v1';
 
+  /* Старые id разделов → новые (для закладок и сохранённого активного раздела) */
+  const ALIASES = {
+    b1: 'prof', b2: 'req', b3: 'doc', b4: 'db', b5: 'api', b6: 'api', b7: 'api',
+    b8: 'arch', b9: 'ai', b10: 'fin', b11: 'arch', b12: 'prof',
+    bnet: 'api', bsec: 'sec', delivery: 'prof',
+    'ai-solution': 'ais', 'ai-product': 'aip', sdd: 'sdd'
+  };
+
+  /* ID тем, у которых сменилось имя, но остались дополнительные вопросы из AI-расширения */
+  const EXTRA_ALIASES = {
+    '11-2': 'sdd-4'
+  };
+
   const $ = selector => document.querySelector(selector);
   const esc = value => String(value).replace(/[&<>"']/g, ch => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -53,9 +42,37 @@
     return many;
   };
 
+  const topicsOf = block => Array.isArray(block.groups)
+    ? block.groups.flatMap(group => group.topics || [])
+    : (block.topics || []);
+
   const blockById = new Map(DATA.map(block => [block.id, block]));
   const navEl = $('#topicNav');
   const mainEl = $('#main');
+  const searchInput = $('#courseSearch');
+  const searchResults = $('#searchResults');
+  const searchStatus = $('#searchStatus');
+  const clearSearchBtn = $('#clearSearch');
+
+  /* Дополнительные вопросы из AI-расширения, привязанные к существующим id тем */
+  const extraQuestions = window.SYSTEM_LAB_EXTRAS && window.SYSTEM_LAB_EXTRAS.questions;
+  if (extraQuestions && typeof extraQuestions === 'object') {
+    const extraByTopic = new Map();
+    for (const [key, list] of Object.entries(extraQuestions)) {
+      if (!Array.isArray(list) || !list.length) continue;
+      const target = EXTRA_ALIASES[key] || key;
+      if (!extraByTopic.has(target)) extraByTopic.set(target, []);
+      extraByTopic.get(target).push(...list);
+    }
+    for (const block of DATA) {
+      for (const topic of topicsOf(block)) {
+        const add = extraByTopic.get(topic.id);
+        if (add && add.length) {
+          topic.questions = [...(topic.questions || []), ...add];
+        }
+      }
+    }
+  }
 
   let prog = loadProg();
   const openTopics = new Set();
@@ -79,13 +96,19 @@
     try { localStorage.setItem(ACTIVE_KEY, activeBlock); } catch {}
   }
 
+  function normalizeBlock(raw) {
+    if (!raw) return null;
+    if (blockById.has(raw)) return raw;
+    const alias = ALIASES[raw];
+    return alias && blockById.has(alias) ? alias : null;
+  }
+
   function resolveInitialBlock() {
-    const fromHash = location.hash.slice(1);
-    if (blockById.has(fromHash)) return fromHash;
+    const fromHash = normalizeBlock(location.hash.slice(1));
+    if (fromHash) return fromHash;
     let saved = null;
     try { saved = localStorage.getItem(ACTIVE_KEY); } catch {}
-    if (saved && blockById.has(saved)) return saved;
-    return DATA[0].id;
+    return normalizeBlock(saved) || DATA[0].id;
   }
 
   function colorOf(block) {
@@ -93,13 +116,14 @@
   }
 
   function blockStats(block) {
-    const total = block.topics.length;
-    const done = block.topics.filter(topic => !!prog[topic.id]).length;
+    const topics = topicsOf(block);
+    const total = topics.length;
+    const done = topics.filter(topic => !!prog[topic.id]).length;
     return { total, done, pct: total ? Math.round(done / total * 100) : 0 };
   }
 
   function overall() {
-    const ids = DATA.flatMap(block => block.topics.map(topic => topic.id));
+    const ids = DATA.flatMap(block => topicsOf(block).map(topic => topic.id));
     const total = ids.length;
     const done = ids.filter(id => !!prog[id]).length;
     return { total, done, left: total - done, pct: total ? Math.round(done / total * 100) : 0 };
@@ -187,6 +211,20 @@
     </article>`;
   }
 
+  function renderGroups(block) {
+    if (Array.isArray(block.groups)) {
+      return `<div class="subsections">${block.groups.map(group => `
+        <section class="sub-block" aria-labelledby="sub-${group.id}">
+          ${group.title ? `<div class="sub-head">
+            <h2 class="sub-title" id="sub-${group.id}">${esc(group.title)}</h2>
+            ${group.desc ? `<p class="sub-desc">${esc(group.desc)}</p>` : ''}
+          </div>` : ''}
+          <div class="sub-topics">${(group.topics || []).map(renderTopic).join('')}</div>
+        </section>`).join('')}</div>`;
+    }
+    return `<div class="topics-main">${(block.topics || []).map(renderTopic).join('')}</div>`;
+  }
+
   function renderMain() {
     const block = blockById.get(activeBlock);
     if (!block) return;
@@ -213,17 +251,28 @@
       </div>
     </section>`;
 
-    mainEl.innerHTML = stats + hero + `<div class="topics-main">${block.topics.map(renderTopic).join('')}</div>
-      <p class="main-note">Отмечай тему слева от заголовка — она засчитается в прогресс. Нажми на вопрос, чтобы увидеть разбор. Прогресс сохраняется в этом браузере.</p>`;
+    mainEl.innerHTML = stats + hero + renderGroups(block) + `<p class="main-note">Отмечай тему слева от заголовка — она засчитается в прогресс. Нажми на вопрос, чтобы увидеть разбор. Прогресс сохраняется в этом браузере.</p>`;
   }
 
-  function selectBlock(id) {
-    if (!blockById.has(id)) return;
-    activeBlock = id;
+  function selectBlock(id, focusTopicId) {
+    const normalized = normalizeBlock(id);
+    if (!normalized) return;
+    activeBlock = normalized;
     saveActive();
-    if (location.hash.slice(1) !== id) history.replaceState(null, '', '#' + id);
+    if (focusTopicId) openTopics.add(focusTopicId);
+    if (location.hash.slice(1) !== activeBlock) history.replaceState(null, '', '#' + activeBlock);
     renderNav();
     renderMain();
+    if (focusTopicId) {
+      const card = Array.from(mainEl.querySelectorAll('.topic-card')).find(el => el.dataset.topic === focusTopicId);
+      if (card) {
+        const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        card.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+        const toggle = card.querySelector('.topic-toggle');
+        if (toggle) toggle.focus({ preventScroll: true });
+        return;
+      }
+    }
     window.scrollTo(0, 0);
   }
 
@@ -235,6 +284,123 @@
     renderNav();
     renderMain();
     window.scrollTo(0, y);
+  }
+
+  /* Поиск по темам, теории и вопросам: индекс строится один раз после сборки KB */
+  const SEARCH_LIMIT = 12;
+  const normalizeText = value => String(value || '').toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').trim();
+  const stripMarkup = value => String(value || '').replace(/<[^>]*>/g, ' ').replace(/&[a-z#0-9]+;/gi, ' ');
+
+  const searchIndex = [];
+  for (const block of DATA) {
+    for (const group of block.groups || []) {
+      for (const topic of group.topics || []) {
+        const questionText = (topic.questions || [])
+          .map(item => typeof item === 'string' ? item : `${item.q || ''} ${item.a || ''}`)
+          .join(' ');
+        const plainText = stripMarkup([block.title, group.title, topic.title, topic.theory, questionText].join(' '));
+        searchIndex.push({
+          block,
+          group,
+          topic,
+          title: normalizeText(topic.title),
+          groupTitle: normalizeText(group.title),
+          text: normalizeText(plainText)
+        });
+      }
+    }
+  }
+
+  function searchKb(rawQuery) {
+    const terms = normalizeText(rawQuery).split(' ').filter(Boolean).slice(0, 6);
+    if (!terms.length) return { terms, total: 0, items: [] };
+    const found = [];
+    for (const item of searchIndex) {
+      if (!terms.every(term => item.text.includes(term))) continue;
+      let score = 0;
+      for (const term of terms) {
+        if (item.title.includes(term)) score += 8;
+        else if (item.groupTitle.includes(term)) score += 3;
+        else score += 1;
+      }
+      if (item.title.startsWith(terms[0])) score += 4;
+      found.push({ ...item, score });
+    }
+    found.sort((a, b) => b.score - a.score || a.topic.title.localeCompare(b.topic.title, 'ru'));
+    return { terms, total: found.length, items: found.slice(0, SEARCH_LIMIT) };
+  }
+
+  function renderSearch() {
+    if (!searchInput || !searchResults || !searchStatus) return;
+    const query = searchInput.value.trim();
+    if (clearSearchBtn) clearSearchBtn.hidden = !query;
+    if (!query) {
+      searchResults.hidden = true;
+      searchResults.innerHTML = '';
+      searchStatus.textContent = '';
+      return;
+    }
+    if (query.length < 2) {
+      searchResults.hidden = true;
+      searchResults.innerHTML = '';
+      searchStatus.textContent = 'Введите минимум 2 символа для поиска.';
+      return;
+    }
+    const result = searchKb(query);
+    if (!result.total) {
+      searchResults.hidden = true;
+      searchResults.innerHTML = '';
+      searchStatus.textContent = `Ничего не найдено по запросу «${query}». Попробуйте другое слово или синоним.`;
+      return;
+    }
+    searchStatus.textContent = result.total > result.items.length
+      ? `Найдено тем: ${result.total}. Показаны первые ${result.items.length}.`
+      : `Найдено ${result.total} ${plural(result.total, 'тема', 'темы', 'тем')}.`;
+    searchResults.innerHTML = result.items.map(item => `<li>
+      <a href="#${esc(item.block.id)}" data-search-block="${esc(item.block.id)}" data-search-topic="${esc(item.topic.id)}">
+        <span>${esc(item.topic.title)}</span>
+        <small>${esc(item.block.icon + ' ' + item.block.title)} · ${esc(item.group.title)}</small>
+      </a>
+    </li>`).join('');
+    searchResults.hidden = false;
+  }
+
+  if (searchInput) {
+    searchInput.addEventListener('input', renderSearch);
+    searchInput.addEventListener('keydown', event => {
+      if (event.key === 'Enter') {
+        const first = searchResults && !searchResults.hidden
+          ? searchResults.querySelector('a[data-search-topic]')
+          : null;
+        if (first) {
+          event.preventDefault();
+          first.click();
+        }
+      } else if (event.key === 'Escape') {
+        searchInput.value = '';
+        renderSearch();
+      }
+    });
+  }
+
+  if (clearSearchBtn) {
+    clearSearchBtn.addEventListener('click', () => {
+      if (!searchInput) return;
+      searchInput.value = '';
+      renderSearch();
+      searchInput.focus();
+    });
+  }
+
+  if (searchResults) {
+    searchResults.addEventListener('click', event => {
+      const link = event.target.closest('a[data-search-topic]');
+      if (!link) return;
+      event.preventDefault();
+      searchResults.hidden = true;
+      if (searchStatus) searchStatus.textContent = '';
+      selectBlock(link.dataset.searchBlock, link.dataset.searchTopic);
+    });
   }
 
   navEl.addEventListener('click', event => {
@@ -291,11 +457,12 @@
   });
 
   window.addEventListener('hashchange', () => {
-    const id = location.hash.slice(1);
-    if (blockById.has(id) && id !== activeBlock) selectBlock(id);
+    const id = normalizeBlock(location.hash.slice(1));
+    if (id && id !== activeBlock) selectBlock(id);
   });
 
-  if (location.hash.slice(1) !== activeBlock) {
+  const hashId = normalizeBlock(location.hash.slice(1));
+  if (hashId !== activeBlock) {
     history.replaceState(null, '', '#' + activeBlock);
   }
   renderNav();
