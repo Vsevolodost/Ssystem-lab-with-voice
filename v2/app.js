@@ -46,6 +46,10 @@
     ? block.groups.flatMap(group => group.topics || [])
     : (block.topics || []);
 
+  const groupsOf = block => Array.isArray(block.groups) && block.groups.length
+    ? block.groups
+    : (block.topics && block.topics.length ? [{ id: `${block.id}-main`, title: '', desc: '', topics: block.topics }] : []);
+
   const blockById = new Map(DATA.map(block => [block.id, block]));
   const navEl = $('#topicNav');
   const mainEl = $('#main');
@@ -74,10 +78,61 @@
     }
   }
 
+  /* Индекс тем: blockId/topicId → { block, group, topic } и соседи по разделу */
+  const topicEntries = [];
+  const topicByKey = new Map();
+  const blockTopics = new Map();
+  for (const block of DATA) {
+    const list = [];
+    for (const group of groupsOf(block)) {
+      for (const topic of group.topics || []) {
+        const entry = { block, group, topic };
+        list.push(entry);
+        topicEntries.push(entry);
+        topicByKey.set(`${block.id}/${topic.id}`, entry);
+      }
+    }
+    blockTopics.set(block.id, list);
+  }
+
+  function normalizeBlock(raw) {
+    if (!raw) return null;
+    if (blockById.has(raw)) return raw;
+    const alias = ALIASES[raw];
+    return alias && blockById.has(alias) ? alias : null;
+  }
+
+  /* Маршрут: #blockId — обзор раздела, #blockId/topicId — страница темы */
+  function parseRoute(raw) {
+    const clean = String(raw || '').replace(/^#/, '');
+    if (!clean) return null;
+    const parts = clean.split('/');
+    const blockId = normalizeBlock(parts[0]);
+    if (!blockId) return null;
+    const topicId = parts.slice(1).join('/') || null;
+    if (topicId && topicByKey.has(`${blockId}/${topicId}`)) return { blockId, topicId };
+    return { blockId, topicId: null };
+  }
+
+  function loadRoute() {
+    const fromHash = parseRoute(location.hash);
+    if (fromHash) return fromHash;
+    let saved = null;
+    try { saved = localStorage.getItem(ACTIVE_KEY); } catch {}
+    if (saved) {
+      const route = String(saved).includes('/') ? parseRoute(saved) : parseRoute(normalizeBlock(saved));
+      if (route) return route;
+    }
+    return { blockId: DATA[0].id, topicId: null };
+  }
+
   let prog = loadProg();
   const openTopics = new Set();
   const openAnswers = new Set();
-  let activeBlock = resolveInitialBlock();
+  const initial = loadRoute();
+  let activeBlock = initial.blockId;
+  let activeTopicId = initial.topicId;
+  const expandedBlocks = new Set([activeBlock]);
 
   function loadProg() {
     try {
@@ -92,23 +147,19 @@
     try { localStorage.setItem(PROG_KEY, JSON.stringify(prog)); } catch {}
   }
 
+  function routeHash() {
+    return activeTopicId ? `#${activeBlock}/${activeTopicId}` : `#${activeBlock}`;
+  }
+
   function saveActive() {
-    try { localStorage.setItem(ACTIVE_KEY, activeBlock); } catch {}
+    try { localStorage.setItem(ACTIVE_KEY, activeTopicId ? `${activeBlock}/${activeTopicId}` : activeBlock); } catch {}
   }
 
-  function normalizeBlock(raw) {
-    if (!raw) return null;
-    if (blockById.has(raw)) return raw;
-    const alias = ALIASES[raw];
-    return alias && blockById.has(alias) ? alias : null;
-  }
-
-  function resolveInitialBlock() {
-    const fromHash = normalizeBlock(location.hash.slice(1));
-    if (fromHash) return fromHash;
-    let saved = null;
-    try { saved = localStorage.getItem(ACTIVE_KEY); } catch {}
-    return normalizeBlock(saved) || DATA[0].id;
+  function syncHash(fromHistory) {
+    const hash = routeHash();
+    if (location.hash === hash) return;
+    if (fromHistory) history.replaceState(null, '', hash);
+    else history.pushState(null, '', hash);
   }
 
   function colorOf(block) {
@@ -129,35 +180,55 @@
     return { total, done, left: total - done, pct: total ? Math.round(done / total * 100) : 0 };
   }
 
+  function renderNavGroups(block) {
+    return groupsOf(block).map(group => {
+      const topics = group.topics || [];
+      if (!topics.length) return '';
+      return `<div class="nav-group">
+        ${group.title ? `<div class="nav-group-title">${esc(group.title)}</div>` : ''}
+        <ul class="nav-topic-list">
+          ${topics.map(topic => {
+            const done = !!prog[topic.id];
+            const current = block.id === activeBlock && topic.id === activeTopicId;
+            return `<li><button type="button" class="nav-topic${done ? ' done' : ''}" data-nav-block="${block.id}" data-nav-topic="${topic.id}"${current ? ' aria-current="true"' : ''}>
+              <span class="nav-topic-dot" aria-hidden="true">${done ? '✓' : ''}</span>
+              <span class="nav-topic-title">${esc(topic.title)}</span>
+            </button></li>`;
+          }).join('')}
+        </ul>
+      </div>`;
+    }).join('');
+  }
+
   function renderNav() {
+    if (!navEl) return;
     const ov = overall();
     $('#ovPct').textContent = ov.pct + '%';
     $('#ovTotal').textContent = ov.total;
     $('#ovBar').style.width = ov.pct + '%';
 
+    const prevScroll = navEl.scrollTop;
     navEl.innerHTML = DATA.map(block => {
       const c = colorOf(block);
       const st = blockStats(block);
       const active = block.id === activeBlock;
-      return `<button type="button" class="nav-item" data-block="${block.id}" ${active ? 'aria-current="true"' : ''} style="--accent:${c.accent};--soft:${c.soft};--border:${c.border}">
-        <span class="nav-icon" aria-hidden="true">${block.icon}</span>
-        <span class="nav-text">
-          <span class="nav-name">${esc(block.title)}</span>
-          <span class="nav-bar" aria-hidden="true"><i style="width:${st.pct}%"></i></span>
-        </span>
-        <span class="nav-pct" aria-label="Пройдено ${st.pct}%">${st.pct}%</span>
-      </button>`;
+      const expanded = expandedBlocks.has(block.id);
+      return `<div class="nav-section" style="--accent:${c.accent};--soft:${c.soft};--border:${c.border}">
+        <div class="nav-row">
+          <button type="button" class="nav-item" data-block="${block.id}" ${active ? 'aria-current="true"' : ''}>
+            <span class="nav-icon" aria-hidden="true">${block.icon}</span>
+            <span class="nav-text">
+              <span class="nav-name">${esc(block.title)}</span>
+              <span class="nav-bar" aria-hidden="true"><i style="width:${st.pct}%"></i></span>
+            </span>
+            <span class="nav-pct" aria-label="Пройдено ${st.pct}%">${st.pct}%</span>
+          </button>
+          <button type="button" class="nav-expand" data-expand="${block.id}" aria-expanded="${expanded}" aria-controls="navTopics-${block.id}" aria-label="${expanded ? 'Свернуть' : 'Раскрыть'} темы раздела «${esc(block.title)}»" title="${expanded ? 'Свернуть темы' : 'Раскрыть темы'}"><span aria-hidden="true">▾</span></button>
+        </div>
+        <div class="nav-topics" id="navTopics-${block.id}"${expanded ? '' : ' hidden'}>${renderNavGroups(block)}</div>
+      </div>`;
     }).join('');
-
-    /* На узком экране список — горизонтальная лента: держим активный раздел в видимой области */
-    if (navEl.scrollWidth > navEl.clientWidth) {
-      const current = navEl.querySelector('[aria-current="true"]');
-      if (current) {
-        const navRect = navEl.getBoundingClientRect();
-        const btnRect = current.getBoundingClientRect();
-        navEl.scrollLeft += btnRect.left - navRect.left - (navEl.clientWidth - btnRect.width) / 2;
-      }
-    }
+    navEl.scrollTop = prevScroll;
   }
 
   function renderQuestion(topic, qo, index) {
@@ -181,11 +252,23 @@
     </li>`;
   }
 
-  function renderTopic(topic) {
+  function renderQuestions(topic) {
+    const questions = topic.questions || [];
+    if (!questions.length) return '';
+    return `<div class="qlabel">Вопросы с собеседований</div><ul class="qlist">${questions.map((qo, index) => renderQuestion(topic, qo, index)).join('')}</ul>`;
+  }
+
+  function renderTasks(topic) {
+    const tasks = topic.tasks || [];
+    if (!tasks.length) return '';
+    return `<div class="task-label">Практика</div><ul class="tasks-list">${tasks.map(task => `<li>${task}</li>`).join('')}</ul>`;
+  }
+
+  /* Карточка темы в обзоре раздела (быстрый просмотр + переход на страницу темы) */
+  function renderTopic(topic, blockId) {
     const done = !!prog[topic.id];
     const open = openTopics.has(topic.id);
     const questions = topic.questions || [];
-    const tasks = topic.tasks || [];
     const sub = done
       ? '✓ пройдено'
       : `${questions.length} ${plural(questions.length, 'вопрос', 'вопроса', 'вопросов')}`;
@@ -202,11 +285,12 @@
           </span>
           <span class="topic-chev" aria-hidden="true">▾</span>
         </button>
+        <button type="button" class="topic-open" data-action="open-topic" data-block="${blockId}" data-topic="${topic.id}" aria-label="Открыть страницу темы «${esc(topic.title)}»" title="Открыть страницу темы">→</button>
       </div>
       <div class="topic-body" id="body-${topic.id}" ${open ? '' : 'hidden'}>
         <div class="theory">${topic.theory || ''}</div>
-        ${questions.length ? `<div class="qlabel">Вопросы с собеседований</div><ul class="qlist">${questions.map((qo, index) => renderQuestion(topic, qo, index)).join('')}</ul>` : ''}
-        ${tasks.length ? `<div class="task-label">Практика</div><ul class="tasks-list">${tasks.map(task => `<li>${task}</li>`).join('')}</ul>` : ''}
+        ${renderQuestions(topic)}
+        ${renderTasks(topic)}
       </div>
     </article>`;
   }
@@ -219,15 +303,13 @@
             <h2 class="sub-title" id="sub-${group.id}">${esc(group.title)}</h2>
             ${group.desc ? `<p class="sub-desc">${esc(group.desc)}</p>` : ''}
           </div>` : ''}
-          <div class="sub-topics">${(group.topics || []).map(renderTopic).join('')}</div>
+          <div class="sub-topics">${(group.topics || []).map(topic => renderTopic(topic, block.id)).join('')}</div>
         </section>`).join('')}</div>`;
     }
-    return `<div class="topics-main">${(block.topics || []).map(renderTopic).join('')}</div>`;
+    return `<div class="topics-main">${(block.topics || []).map(topic => renderTopic(topic, block.id)).join('')}</div>`;
   }
 
-  function renderMain() {
-    const block = blockById.get(activeBlock);
-    if (!block) return;
+  function renderBlockOverview(block) {
     const c = colorOf(block);
     const st = blockStats(block);
     const ov = overall();
@@ -251,33 +333,116 @@
       </div>
     </section>`;
 
-    mainEl.innerHTML = stats + hero + renderGroups(block) + `<p class="main-note">Отмечай тему слева от заголовка — она засчитается в прогресс. Нажми на вопрос, чтобы увидеть разбор. Прогресс сохраняется в этом браузере.</p>`;
+    mainEl.innerHTML = stats + hero + renderGroups(block) + `<p class="main-note">Тема открывается на отдельной странице — выбери её в списке разделов слева или нажми «→» в карточке. Карточку можно развернуть для быстрого просмотра, а отметка слева от заголовка засчитывает тему в прогресс.</p>`;
   }
 
-  function selectBlock(id, focusTopicId) {
-    const normalized = normalizeBlock(id);
-    if (!normalized) return;
-    activeBlock = normalized;
-    saveActive();
-    if (focusTopicId) openTopics.add(focusTopicId);
-    if (location.hash.slice(1) !== activeBlock) history.replaceState(null, '', '#' + activeBlock);
-    renderNav();
-    renderMain();
-    if (focusTopicId) {
-      const card = Array.from(mainEl.querySelectorAll('.topic-card')).find(el => el.dataset.topic === focusTopicId);
-      if (card) {
-        const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        card.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
-        const toggle = card.querySelector('.topic-toggle');
-        if (toggle) toggle.focus({ preventScroll: true });
+  function renderTopicPage(entry) {
+    const { block, group, topic } = entry;
+    const c = colorOf(block);
+    const done = !!prog[topic.id];
+    const questions = topic.questions || [];
+    const tasks = topic.tasks || [];
+    const list = blockTopics.get(block.id) || [];
+    const index = list.findIndex(item => item.topic.id === topic.id);
+    const prev = index > 0 ? list[index - 1] : null;
+    const next = index >= 0 && index < list.length - 1 ? list[index + 1] : null;
+    document.title = `${topic.title} · ${block.title} · System Lab`;
+
+    mainEl.innerHTML = `
+      <nav class="topic-crumbs" aria-label="Навигация по разделу">
+        <button type="button" class="crumb-back" data-action="to-block" data-block="${block.id}">← ${esc(block.title)}</button>
+        ${group.title ? `<span class="crumb-sep" aria-hidden="true">/</span><span class="crumb-group">${esc(group.title)}</span>` : ''}
+      </nav>
+      <article class="topic-page" style="--accent:${c.accent};--soft:${c.soft};--border:${c.border}" data-topic-page="${topic.id}">
+        <header class="topic-page-head">
+          <span class="topic-page-badge">${block.icon} ${esc(block.title)}</span>
+          <div class="topic-page-title-row">
+            <button type="button" class="topic-check topic-page-check" aria-pressed="${done}" aria-label="${done ? 'Снять отметку' : 'Отметить'} «${esc(topic.title)}»" data-action="check">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            </button>
+            <h1 class="topic-page-title">${esc(topic.title)}</h1>
+          </div>
+          <p class="topic-page-meta">${done ? '✓ Тема пройдена' : `${questions.length} ${plural(questions.length, 'вопрос', 'вопроса', 'вопросов')}${tasks.length ? ` · ${tasks.length} ${plural(tasks.length, 'практика', 'практики', 'практик')}` : ''}`}</p>
+        </header>
+        <div class="topic-page-body">
+          <div class="theory">${topic.theory || ''}</div>
+          ${renderQuestions(topic)}
+          ${renderTasks(topic)}
+        </div>
+        <footer class="topic-pager">
+          ${prev ? `<button type="button" class="pager-btn" data-action="open-topic" data-block="${block.id}" data-topic="${prev.topic.id}"><small>← Предыдущая тема</small><span>${esc(prev.topic.title)}</span></button>` : '<span></span>'}
+          ${next ? `<button type="button" class="pager-btn pager-next" data-action="open-topic" data-block="${block.id}" data-topic="${next.topic.id}"><small>Следующая тема →</small><span>${esc(next.topic.title)}</span></button>` : '<span></span>'}
+        </footer>
+      </article>
+      <p class="main-note">Нажми на вопрос, чтобы увидеть разбор. Отметка слева от заголовка засчитывает тему в прогресс; прогресс сохраняется в этом браузере.</p>`;
+  }
+
+  function renderMain() {
+    const block = blockById.get(activeBlock);
+    if (!block) return;
+    if (activeTopicId) {
+      const entry = topicByKey.get(`${activeBlock}/${activeTopicId}`);
+      if (entry) {
+        renderTopicPage(entry);
         return;
       }
+      activeTopicId = null;
     }
-    window.scrollTo(0, 0);
+    renderBlockOverview(block);
   }
 
-  function toggleDone(card) {
-    const id = card.dataset.topic;
+  function focusInNav(selector) {
+    if (!selector) return;
+    const el = navEl.querySelector(selector);
+    if (el) el.focus({ preventScroll: true });
+  }
+
+  function scrollToContent() {
+    const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const narrow = window.matchMedia && window.matchMedia('(max-width: 860px)').matches;
+    if (narrow && mainEl) {
+      mainEl.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+    } else {
+      window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+    }
+  }
+
+  function selectBlock(id, opts = {}) {
+    const normalized = normalizeBlock(id);
+    if (!normalized) return;
+    const wasInNav = navEl && navEl.contains(document.activeElement);
+    activeBlock = normalized;
+    activeTopicId = null;
+    expandedBlocks.add(activeBlock);
+    saveActive();
+    syncHash(opts.fromHistory);
+    renderNav();
+    renderMain();
+    if (wasInNav) focusInNav(`.nav-item[data-block="${activeBlock}"]`);
+    if (!opts.fromHistory) scrollToContent();
+  }
+
+  function selectTopic(blockId, topicId, opts = {}) {
+    const normalized = normalizeBlock(blockId);
+    if (!normalized || !topicByKey.has(`${normalized}/${topicId}`)) {
+      if (normalized) selectBlock(normalized, opts);
+      return;
+    }
+    const wasInNav = navEl && navEl.contains(document.activeElement);
+    activeBlock = normalized;
+    activeTopicId = topicId;
+    expandedBlocks.add(activeBlock);
+    saveActive();
+    syncHash(opts.fromHistory);
+    renderNav();
+    renderMain();
+    if (wasInNav) focusInNav(`.nav-topic[data-nav-block="${activeBlock}"][data-nav-topic="${topicId}"]`);
+    if (!opts.fromHistory) scrollToContent();
+  }
+
+  function toggleDone(holder) {
+    const id = holder.dataset.topic || holder.dataset.topicPage;
+    if (!id) return;
     if (prog[id]) delete prog[id]; else prog[id] = true;
     saveProg();
     const y = window.scrollY;
@@ -292,23 +457,19 @@
   const stripMarkup = value => String(value || '').replace(/<[^>]*>/g, ' ').replace(/&[a-z#0-9]+;/gi, ' ');
 
   const searchIndex = [];
-  for (const block of DATA) {
-    for (const group of block.groups || []) {
-      for (const topic of group.topics || []) {
-        const questionText = (topic.questions || [])
-          .map(item => typeof item === 'string' ? item : `${item.q || ''} ${item.a || ''}`)
-          .join(' ');
-        const plainText = stripMarkup([block.title, group.title, topic.title, topic.theory, questionText].join(' '));
-        searchIndex.push({
-          block,
-          group,
-          topic,
-          title: normalizeText(topic.title),
-          groupTitle: normalizeText(group.title),
-          text: normalizeText(plainText)
-        });
-      }
-    }
+  for (const { block, group, topic } of topicEntries) {
+    const questionText = (topic.questions || [])
+      .map(item => typeof item === 'string' ? item : `${item.q || ''} ${item.a || ''}`)
+      .join(' ');
+    const plainText = stripMarkup([block.title, group.title, topic.title, topic.theory, questionText].join(' '));
+    searchIndex.push({
+      block,
+      group,
+      topic,
+      title: normalizeText(topic.title),
+      groupTitle: normalizeText(group.title),
+      text: normalizeText(plainText)
+    });
   }
 
   function searchKb(rawQuery) {
@@ -357,9 +518,9 @@
       ? `Найдено тем: ${result.total}. Показаны первые ${result.items.length}.`
       : `Найдено ${result.total} ${plural(result.total, 'тема', 'темы', 'тем')}.`;
     searchResults.innerHTML = result.items.map(item => `<li>
-      <a href="#${esc(item.block.id)}" data-search-block="${esc(item.block.id)}" data-search-topic="${esc(item.topic.id)}">
+      <a href="#${esc(item.block.id)}/${esc(item.topic.id)}" data-search-block="${esc(item.block.id)}" data-search-topic="${esc(item.topic.id)}">
         <span>${esc(item.topic.title)}</span>
-        <small>${esc(item.block.icon + ' ' + item.block.title)} · ${esc(item.group.title)}</small>
+        <small>${esc(item.block.icon + ' ' + item.block.title)}${item.group.title ? ' · ' + esc(item.group.title) : ''}</small>
       </a>
     </li>`).join('');
     searchResults.hidden = false;
@@ -399,20 +560,51 @@
       event.preventDefault();
       searchResults.hidden = true;
       if (searchStatus) searchStatus.textContent = '';
-      selectBlock(link.dataset.searchBlock, link.dataset.searchTopic);
+      selectTopic(link.dataset.searchBlock, link.dataset.searchTopic);
     });
   }
 
-  navEl.addEventListener('click', event => {
-    const button = event.target.closest('.nav-item');
-    if (button) selectBlock(button.dataset.block);
-  });
+  if (navEl) {
+    navEl.addEventListener('click', event => {
+      const expand = event.target.closest('[data-expand]');
+      if (expand) {
+        const id = expand.dataset.expand;
+        if (expandedBlocks.has(id)) expandedBlocks.delete(id); else expandedBlocks.add(id);
+        const scroll = navEl.scrollTop;
+        renderNav();
+        navEl.scrollTop = scroll;
+        focusInNav(`[data-expand="${id}"]`);
+        return;
+      }
+
+      const topic = event.target.closest('.nav-topic');
+      if (topic) {
+        selectTopic(topic.dataset.navBlock, topic.dataset.navTopic);
+        return;
+      }
+
+      const button = event.target.closest('.nav-item');
+      if (button) selectBlock(button.dataset.block);
+    });
+  }
 
   mainEl.addEventListener('click', event => {
     const check = event.target.closest('[data-action="check"]');
     if (check) {
-      const card = check.closest('.topic-card');
-      if (card) toggleDone(card);
+      const holder = check.closest('.topic-card, .topic-page');
+      if (holder) toggleDone(holder);
+      return;
+    }
+
+    const openTopic = event.target.closest('[data-action="open-topic"]');
+    if (openTopic) {
+      selectTopic(openTopic.dataset.block, openTopic.dataset.topic);
+      return;
+    }
+
+    const toBlock = event.target.closest('[data-action="to-block"]');
+    if (toBlock) {
+      selectBlock(toBlock.dataset.block);
       return;
     }
 
@@ -456,15 +648,23 @@
     renderMain();
   });
 
-  window.addEventListener('hashchange', () => {
-    const id = normalizeBlock(location.hash.slice(1));
-    if (id && id !== activeBlock) selectBlock(id);
-  });
-
-  const hashId = normalizeBlock(location.hash.slice(1));
-  if (hashId !== activeBlock) {
-    history.replaceState(null, '', '#' + activeBlock);
+  function applyRouteFromHash() {
+    const route = parseRoute(location.hash);
+    if (!route) {
+      const hash = routeHash();
+      if (location.hash !== hash) history.replaceState(null, '', hash);
+      return;
+    }
+    if (route.blockId === activeBlock && (route.topicId || null) === activeTopicId) return;
+    if (route.topicId) selectTopic(route.blockId, route.topicId, { fromHistory: true });
+    else selectBlock(route.blockId, { fromHistory: true });
   }
+
+  window.addEventListener('hashchange', applyRouteFromHash);
+  window.addEventListener('popstate', applyRouteFromHash);
+
+  const startHash = routeHash();
+  if (location.hash !== startHash) history.replaceState(null, '', startHash);
   renderNav();
   renderMain();
 })();
