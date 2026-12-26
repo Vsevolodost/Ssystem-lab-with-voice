@@ -27,9 +27,7 @@
   };
 
   /* ID тем, у которых сменилось имя, но остались дополнительные вопросы из AI-расширения */
-  const EXTRA_ALIASES = {
-    '11-2': 'sdd-4'
-  };
+  const EXTRA_ALIASES = {};
 
   const $ = selector => document.querySelector(selector);
   const esc = value => String(value).replace(/[&<>"']/g, ch => ({
